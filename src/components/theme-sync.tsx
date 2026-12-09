@@ -22,10 +22,15 @@ export function ThemeSync() {
     const apply = () => {
       const resolved = theme === "auto" ? (media.matches ? "nuit" : "velin") : theme;
       document.documentElement.dataset.theme = resolved;
-      // iOS home-screen apps ignore a changed theme-color but pick up a new tag:
-      // replace it instead of editing it. (These tags are not rendered by React.)
+      // The tag is created by the inline script, not by React.
       const current = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
       if (current?.content === COLORS[resolved]) return;
+      // An iOS home-screen app only reads the status bar color when it loads, whatever
+      // happens to the tag afterwards: reload (the reader keeps its page in the URL).
+      if (current && (navigator as Navigator & { standalone?: boolean }).standalone === true) {
+        window.location.reload();
+        return;
+      }
       document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove());
       const meta = document.createElement("meta");
       meta.name = "theme-color";
