@@ -14,6 +14,7 @@ import { VerseSheet } from "./verse-sheet";
 import { useSegments, useViewport, wantsSpread } from "@/lib/hooks";
 import { todayPlan } from "@/lib/progress";
 import { juzOfPage, pageOfVerse, parseVerseQuery, surahOfPage, TOTAL_PAGES } from "@/lib/quran";
+import { MIN_SECONDS_ON_PAGE } from "@/lib/progress";
 import { getState, setLast, updateSettings, useHydrated, useStore, type ReadMode } from "@/lib/store";
 import { useReadingTracker } from "@/lib/use-reading-tracker";
 import { cn } from "@/lib/utils";
@@ -55,9 +56,29 @@ function ReaderInner() {
   const spread = mode === "pages" ? segments.kind === "side-by-side" : wantsSpread(settings.spread, vp, segments);
   const onKhatmaDone = useCallback(() => setKhatmaOpen(true), []);
 
-  // Remember where we are, and keep the URL shareable.
+  // "Reprendre la lecture" goes back to the last page really read: one that stayed
+  // on screen as long as it takes to count as read. Flipping through pages or
+  // checking a verse elsewhere does not lose the place.
+  const positionRef = useRef(position);
+  const settledPage = useRef<number | null>(null);
   useEffect(() => {
-    setLast(position.page, position.key ?? undefined);
+    positionRef.current = position;
+  });
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      const p = positionRef.current;
+      settledPage.current = p.page;
+      setLast(p.page, p.key ?? undefined);
+    }, MIN_SECONDS_ON_PAGE * 1000);
+    return () => window.clearTimeout(id);
+  }, [position.page]);
+  // Within a page already settled, follow the verse (continuous reading).
+  useEffect(() => {
+    if (settledPage.current === position.page) setLast(position.page, position.key ?? undefined);
+  }, [position.page, position.key]);
+
+  // Keep the URL shareable.
+  useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.delete("v");
     url.searchParams.set("p", String(position.page));

@@ -92,7 +92,7 @@ function HomeInner({ state }: { state: State }) {
             </p>
           )}
           <Link
-            href={`/lire?p=${resumePage}`}
+            href={state.last?.key ? `/lire?v=${state.last.key}` : `/lire?p=${resumePage}`}
             className="mt-5 flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-lapis px-5 py-3 text-primary-foreground transition-[filter] hover:brightness-110 active:brightness-95"
           >
             <span>
