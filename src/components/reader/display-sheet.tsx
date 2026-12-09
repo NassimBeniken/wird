@@ -1,0 +1,112 @@
+"use client";
+
+import { LayerChip, Segmented } from "@/components/segmented";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Slider } from "@/components/ui/slider";
+import { cn } from "@/lib/utils";
+import { updateSettings, useStore, type SpreadKind, type SpreadPref, type Theme } from "@/lib/store";
+
+export function DisplaySheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="bottom" className="mx-auto max-h-[85dvh] max-w-xl overflow-y-auto rounded-t-3xl safe-bottom">
+        <SheetHeader className="px-5 pt-5 pb-0">
+          <SheetTitle className="font-serif text-xl">Affichage</SheetTitle>
+        </SheetHeader>
+        <DisplaySettings className="px-5 pb-6" />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+export function DisplaySettings({ className }: { className?: string }) {
+  const settings = useStore((s) => s.settings);
+  const { layers } = settings;
+  const toggle = (k: keyof typeof layers) => {
+    const next = { ...layers, [k]: !layers[k] };
+    if (!next.ar && !next.tr && !next.fr) return;
+    updateSettings({ layers: next });
+  };
+
+  return (
+    <div className={cn("space-y-6", className)}>
+      <Field label="Texte affiché en mode lecture">
+        <div className="flex gap-2">
+          <LayerChip active={layers.ar} onToggle={() => toggle("ar")}>
+            Arabe
+          </LayerChip>
+          <LayerChip active={layers.tr} onToggle={() => toggle("tr")}>
+            Phonétique
+          </LayerChip>
+          <LayerChip active={layers.fr} onToggle={() => toggle("fr")}>
+            Français
+          </LayerChip>
+        </div>
+      </Field>
+
+      <Field label={`Taille de l’arabe : ${Math.round(settings.arabicScale * 100)} %`}>
+        <Slider
+          min={0.8}
+          max={1.6}
+          step={0.05}
+          value={[settings.arabicScale]}
+          onValueChange={(v) => updateSettings({ arabicScale: Array.isArray(v) ? v[0] : v })}
+          aria-label="Taille de l’arabe"
+          className="py-3"
+        />
+      </Field>
+
+      <Field label="Thème">
+        <Segmented<Theme>
+          label="Thème"
+          value={settings.theme}
+          onChange={(theme) => updateSettings({ theme })}
+          options={[
+            { value: "auto", label: "Auto" },
+            { value: "velin", label: "Vélin" },
+            { value: "sepia", label: "Sépia" },
+            { value: "nuit", label: "Nuit" },
+          ]}
+        />
+      </Field>
+
+      <Field
+        label="Double page"
+        hint="En automatique, Wird ouvre le mushaf en double page sur les écrans larges et les pliables ouverts."
+      >
+        <Segmented<SpreadPref>
+          label="Double page"
+          value={settings.spread}
+          onChange={(spread) => updateSettings({ spread })}
+          options={[
+            { value: "auto", label: "Auto" },
+            { value: "single", label: "Une page" },
+            { value: "double", label: "Deux pages" },
+          ]}
+        />
+      </Field>
+
+      <Field label="En double page, afficher">
+        <Segmented<SpreadKind>
+          label="Contenu de la double page"
+          value={settings.spreadKind}
+          onChange={(spreadKind) => updateSettings({ spreadKind })}
+          options={[
+            { value: "pages", label: "Deux pages" },
+            { value: "traduction", label: "Page et traduction" },
+          ]}
+        />
+      </Field>
+    </div>
+  );
+}
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="mb-2 text-[15px] font-medium">{label}</p>
+      {children}
+      {hint && <p className="mt-2 text-[13px] leading-snug text-muted-foreground">{hint}</p>}
+    </div>
+  );
+}

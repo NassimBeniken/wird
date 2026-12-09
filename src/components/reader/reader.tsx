@@ -1,0 +1,280 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { BookOpenText, ChevronLeft, Rows3, Type } from "lucide-react";
+import { KhatmaDialog } from "@/components/khatma-dialog";
+import { MushafPager, type PagerHandle } from "@/components/mushaf/mushaf-pager";
+import { PageTranslation } from "@/components/mushaf/page-translation";
+import { ReadingView } from "@/components/reading/reading-view";
+import { Slider } from "@/components/ui/slider";
+import { DisplaySheet } from "./display-sheet";
+import { VerseSheet } from "./verse-sheet";
+import { useSegments, useViewport, wantsSpread } from "@/lib/hooks";
+import { todayPlan } from "@/lib/progress";
+import { juzOfPage, pageOfVerse, parseVerseQuery, surahOfPage, TOTAL_PAGES } from "@/lib/quran";
+import { getState, setLast, updateSettings, useHydrated, useStore, type ReadMode } from "@/lib/store";
+import { useReadingTracker } from "@/lib/use-reading-tracker";
+import { cn } from "@/lib/utils";
+
+export function Reader() {
+  const hydrated = useHydrated();
+  if (!hydrated) return <div className="h-dvh" />;
+  return <ReaderInner />;
+}
+
+function initialPosition(params: URLSearchParams): { page: number; key: string | null } {
+  const key = parseVerseQuery(params.get("v") ?? "");
+  if (key) return { page: pageOfVerse(key), key };
+  const p = Number(params.get("p"));
+  if (p >= 1 && p <= TOTAL_PAGES) return { page: Math.round(p), key: null };
+  const last = getState().last;
+  return { page: last?.page ?? 1, key: last?.key ?? null };
+}
+
+function ReaderInner() {
+  const params = useSearchParams();
+  const [start] = useState(() => initialPosition(params));
+  const settings = useStore((s) => s.settings);
+  const urlMode = params.get("m");
+  const [mode, setMode] = useState<ReadMode>(urlMode === "lecture" || urlMode === "mushaf" ? urlMode : settings.mode);
+  const [visible, setVisible] = useState<number[]>([start.page]);
+  const [position, setPosition] = useState<{ page: number; key: string | null }>(start);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [chrome, setChrome] = useState(true);
+  const [displayOpen, setDisplayOpen] = useState(false);
+  const [khatmaOpen, setKhatmaOpen] = useState(false);
+  const pager = useRef<PagerHandle>(null);
+  const vp = useViewport();
+  const segments = useSegments();
+  const spread = wantsSpread(settings.spread, vp, segments);
+  const state = useStore((st) => st);
+  const plan = todayPlan(state);
+
+  useReadingTracker(visible, () => setKhatmaOpen(true));
+
+  // Remember where we are, and keep the URL shareable.
+  useEffect(() => {
+    setLast(position.page, position.key ?? undefined);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("v");
+    url.searchParams.set("p", String(position.page));
+    url.searchParams.set("m", mode);
+    window.history.replaceState(window.history.state, "", url);
+  }, [position.page, position.key, mode]);
+
+  const onVisible = useCallback((pages: number[]) => {
+    setVisible(pages);
+    setPosition({ page: pages[0], key: null });
+  }, []);
+
+  const onReadingPosition = useCallback((page: number, key: string) => {
+    setVisible((v) => (v.length === 1 && v[0] === page ? v : [page]));
+    setPosition((p) => (p.page === page && p.key === key ? p : { page, key }));
+  }, []);
+
+  const switchMode = (m: ReadMode) => {
+    setSelected(null);
+    setMode(m);
+    updateSettings({ mode: m });
+    if (m === "mushaf") window.scrollTo({ top: 0 });
+  };
+
+  const s = surahOfPage(position.page);
+  const juz = juzOfPage(position.page);
+  const stacked = mode === "mushaf" && segments.kind === "stacked";
+
+  const topBar = (
+    <header
+      className={cn(
+        "safe-top z-30 bg-background/92 backdrop-blur-md transition-[opacity,transform] duration-200",
+        mode === "mushaf" ? "absolute inset-x-0 top-0" : "sticky top-0 border-b border-line/70",
+        mode === "mushaf" && !chrome && "pointer-events-none -translate-y-2 opacity-0",
+      )}
+    >
+      <div className="mx-auto flex h-14 max-w-5xl items-center gap-1 px-2">
+        <Link
+          href="/"
+          className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+          aria-label="Retour à l’accueil"
+        >
+          <ChevronLeft className="size-6" />
+        </Link>
+        <div className="min-w-0 flex-1 leading-tight">
+          <p className="truncate font-serif text-[17px]">{s.tr}</p>
+          <p className="text-[13px] tabular-nums text-muted-foreground">
+            Page {visible.length > 1 ? `${visible[0]}-${visible[1]}` : position.page}, juz {juz}
+          </p>
+        </div>
+        <div className="flex rounded-full bg-secondary p-0.5" role="radiogroup" aria-label="Mode de lecture">
+          <ModeButton active={mode === "mushaf"} onClick={() => switchMode("mushaf")} label="Mushaf">
+            <BookOpenText className="size-[18px]" />
+          </ModeButton>
+          <ModeButton active={mode === "lecture"} onClick={() => switchMode("lecture")} label="Lecture">
+            <Rows3 className="size-[18px]" />
+          </ModeButton>
+        </div>
+        <button
+          type="button"
+          onClick={() => setDisplayOpen(true)}
+          className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+          aria-label="Réglages d’affichage"
+        >
+          <Type className="size-5" />
+        </button>
+      </div>
+    </header>
+  );
+
+  const sheets = (
+    <>
+      <DisplaySheet open={displayOpen} onOpenChange={setDisplayOpen} />
+      <VerseSheet verseKey={selected} onClose={() => setSelected(null)} />
+      <KhatmaDialog open={khatmaOpen} onOpenChange={setKhatmaOpen} />
+    </>
+  );
+
+  if (mode === "lecture") {
+    return (
+      <div className="min-h-dvh">
+        {topBar}
+        <ReadingView
+          startPage={position.page}
+          startKey={position.key}
+          layers={settings.layers}
+          arabicScale={settings.arabicScale}
+          selectedKey={selected}
+          onSelectVerse={setSelected}
+          onPosition={onReadingPosition}
+        />
+        <TodayPill plan={plan} />
+        {sheets}
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-background">
+      {topBar}
+      <div
+        className="safe-top min-h-0 flex-1 pt-14 pb-[calc(env(safe-area-inset-bottom)+3.75rem)] transition-[padding] duration-200 data-[immersive]:pt-1 data-[immersive]:pb-[env(safe-area-inset-bottom)]"
+        data-immersive={!chrome || undefined}
+        style={stacked ? { flex: "none", height: segments.top } : undefined}
+      >
+        <MushafPager
+          ref={pager}
+          page={position.page}
+          spread={spread}
+          spreadKind={settings.spreadKind}
+          segments={segments}
+          selectedKey={selected}
+          onSelectVerse={setSelected}
+          onVisible={onVisible}
+          onBackgroundTap={() => setChrome((c) => !c)}
+        />
+      </div>
+      {stacked && (
+        <div className="min-h-0 flex-1 border-t border-line" style={{ marginTop: segments.hinge }}>
+          <PageTranslation pageNumber={visible[0]} selectedKey={selected} onSelectVerse={setSelected} />
+        </div>
+      )}
+      {!stacked && (
+        <footer
+          className={cn(
+            "safe-bottom absolute inset-x-0 bottom-0 z-30 bg-background/92 backdrop-blur-md transition-[opacity,transform] duration-200",
+            !chrome && "pointer-events-none translate-y-2 opacity-0",
+          )}
+        >
+          <div className="mx-auto flex h-15 max-w-3xl items-center gap-4 px-5">
+            <PageScrubber page={visible[0]} onCommit={(p) => pager.current?.goTo(p, false)} />
+            <TodayCount plan={plan} />
+          </div>
+        </footer>
+      )}
+      {sheets}
+    </div>
+  );
+}
+
+function ModeButton({
+  active,
+  onClick,
+  label,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={cn(
+        "flex h-9 w-11 items-center justify-center rounded-full transition-colors",
+        active ? "bg-surface text-lapis shadow-[0_0_0_1px_var(--line)]" : "text-muted-foreground",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Page slider, right to left like the book. */
+function PageScrubber({ page, onCommit }: { page: number; onCommit: (p: number) => void }) {
+  const [drag, setDrag] = useState<number | null>(null);
+  const shown = drag ?? page;
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-3" dir="rtl">
+      <Slider
+        min={1}
+        max={TOTAL_PAGES}
+        step={1}
+        value={[shown]}
+        onValueChange={(v) => setDrag(Array.isArray(v) ? v[0] : v)}
+        onValueCommitted={(v) => {
+          const p = Array.isArray(v) ? v[0] : v;
+          setDrag(null);
+          onCommit(p);
+        }}
+        aria-label="Aller à la page"
+        className="flex-1 py-3"
+      />
+      <span className="w-20 shrink-0 text-left text-[13px] tabular-nums text-muted-foreground" dir="ltr">
+        {drag != null ? `${surahOfPage(drag).tr.slice(0, 10)} ${drag}` : `p. ${page}`}
+      </span>
+    </div>
+  );
+}
+
+function TodayCount({ plan }: { plan: ReturnType<typeof todayPlan> }) {
+  const done = plan.readToday >= plan.target && plan.target > 0;
+  return (
+    <Link
+      href="/progres"
+      className={cn(
+        "shrink-0 rounded-full px-3 py-1.5 text-[13px] tabular-nums",
+        done ? "bg-gold-soft text-foreground" : "bg-secondary text-muted-foreground",
+      )}
+      aria-label={`${plan.readToday} pages lues aujourd’hui sur ${plan.target}`}
+    >
+      {plan.readToday}/{plan.target} pages
+    </Link>
+  );
+}
+
+function TodayPill({ plan }: { plan: ReturnType<typeof todayPlan> }) {
+  return (
+    <div className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center pb-4">
+      <div className="pointer-events-auto shadow-[0_6px_24px_-12px_rgb(0_0_0/0.35)]">
+        <TodayCount plan={plan} />
+      </div>
+    </div>
+  );
+}

@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wird
 
-## Getting Started
+**Wird** (وِرْد, la portion du Coran qu'on s'engage à lire chaque jour) est une application web pour lire le Coran sur téléphone, un peu chaque jour.
 
-First, run the development server:
+- **Mushaf de Médine** page par page (604 pages, 15 lignes), avec la police officielle du Complexe du Roi Fahd. On tourne les pages de droite à gauche, comme dans un vrai mushaf.
+- **Mode lecture** verset par verset : arabe, **phonétique** et **français** (Hamidullah), à afficher ou masquer.
+- **Double page automatique** sur les grands écrans et les pliables ouverts (iPhone Duo, Galaxy Z Fold, Pixel Fold), avec une option « page et traduction ». Sur les pliables Android à moitié pliés (position table), le mushaf s'affiche en haut et la traduction en bas.
+- **Objectifs** : finir le Coran en N jours, N pages par jour ou par semaine. Le plan du jour se recalcule seul.
+- **Motivation sans gadget** : rosace des 30 juz qui se dore, série de jours (un jour manqué par semaine est pardonné), calendrier de lecture, verset du jour.
+- **Hors ligne** : application installable (PWA), le Coran entier peut être téléchargé (environ 7 Mo).
+- **Sans compte** : la progression reste sur l'appareil (export et import en JSON).
+
+Une page compte comme lue quand elle reste au moins 15 secondes à l'écran (`MIN_SECONDS_ON_PAGE` dans `src/lib/progress.ts`).
+
+## Lancer le projet
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm test         # intégrité du texte, phonétique, objectifs et séries
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Node 20 ou plus récent. Les données du Coran sont déjà dans le dépôt (`public/data`, `src/data/meta.json`) : aucune clé d'API n'est nécessaire.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+scripts/build-data.mjs       régénère les données depuis l'API Quran.com (npm run data)
+public/data/pages/N.json      une page du mushaf : lignes, mots, versets, traduction
+public/fonts/                 police KFGQPC Hafs (non modifiée)
+public/sw.js                  service worker (lecture hors ligne)
+src/data/meta.json            sourates, juz, index verset → page, empreinte du texte
+src/lib/quran.ts              accès aux données
+src/lib/phonetic.ts           phonétique française calculée depuis le texte arabe
+src/lib/progress.ts           séries, plan du jour, progression par juz
+src/lib/store.ts              état local (localStorage)
+src/lib/hooks.ts              pliables (Viewport Segments API) et double page
+src/components/mushaf/        rendu d'une page et défilement des pages
+src/components/reading/       mode lecture verset par verset
+```
 
-## Learn More
+## L'adapter
 
-To learn more about Next.js, take a look at the following resources:
+- **Autre traduction** : changer `TR_FR` dans `scripts/build-data.mjs` (identifiants : `https://api.quran.com/api/v4/resources/translations`), puis `npm run data`.
+- **Couleurs** : les trois thèmes (vélin, sépia, nuit) sont des variables CSS en haut de `src/app/globals.css`.
+- **Phonétique** : les règles sont dans `src/lib/phonetic.ts`, avec des exemples attendus dans `src/lib/phonetic.test.ts`.
+- **Seuil de lecture, jours de grâce** : `src/lib/progress.ts`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Le texte arabe ne doit jamais être modifié : `npm test` vérifie son empreinte SHA-256 et la présence des 6236 versets.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## À venir
 
-## Deploy on Vercel
+- Rappel quotidien par notification (web push : sur iPhone, seulement une fois l'app ajoutée à l'écran d'accueil).
+- Récitation audio, avec le mot en cours surligné.
+- Khatma collective : chacun prend des juz et le groupe termine ensemble.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Sources et licences
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Le code est sous licence [MIT](LICENSE). Les données et la police ont leurs propres conditions, détaillées dans [NOTICE.md](NOTICE.md).

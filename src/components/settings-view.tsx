@@ -1,0 +1,158 @@
+"use client";
+
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { toast } from "sonner";
+import { PageTitle } from "@/components/app-shell";
+import { DisplaySettings } from "@/components/reader/display-sheet";
+import { Button } from "@/components/ui/button";
+import { exportData, importData, useHydrated } from "@/lib/store";
+
+export function SettingsView() {
+  const hydrated = useHydrated();
+  return (
+    <main className="mx-auto max-w-2xl">
+      <PageTitle title="Réglages" />
+      <div className="space-y-10 px-5 pb-10">
+        <section aria-labelledby="display">
+          <h2 id="display" className="mb-4 font-serif text-[1.45rem]">
+            Affichage
+          </h2>
+          {hydrated && <DisplaySettings />}
+        </section>
+        <InstallHelp />
+        <OfflineDownload />
+        <DataSection />
+        <section className="border-t border-line pt-6">
+          <Link href="/a-propos" className="font-serif text-[1.2rem] text-lapis underline-offset-4 hover:underline">
+            Sources, licences et code source
+          </Link>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+function InstallHelp() {
+  return (
+    <section className="border-t border-line pt-6" aria-labelledby="install">
+      <h2 id="install" className="font-serif text-[1.45rem]">
+        Installer Wird
+      </h2>
+      <p className="mt-2 text-[15px] text-muted-foreground">
+        Wird s’installe comme une application, sans store : elle s’ouvre en plein écran et fonctionne hors ligne.
+      </p>
+      <ul className="mt-3 space-y-2 text-[15px]">
+        <li>
+          <span className="font-medium">iPhone :</span> dans Safari, bouton Partager puis « Sur l’écran d’accueil ».
+        </li>
+        <li>
+          <span className="font-medium">Android :</span> dans Chrome, menu ⋮ puis « Installer l’application ».
+        </li>
+      </ul>
+    </section>
+  );
+}
+
+function OfflineDownload() {
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const supported = typeof navigator !== "undefined" && "serviceWorker" in navigator;
+
+  const start = async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const worker = reg?.active;
+    if (!worker) {
+      toast("Le mode hors ligne sera prêt après un rechargement de la page.");
+      return;
+    }
+    const channel = new MessageChannel();
+    channel.port1.onmessage = (e) => {
+      setProgress(e.data);
+      if (e.data.done === e.data.total) toast("Le Coran est disponible hors ligne.");
+    };
+    setProgress({ done: 0, total: 604 });
+    worker.postMessage({ type: "download-all" }, [channel.port2]);
+  };
+
+  return (
+    <section className="border-t border-line pt-6" aria-labelledby="offline">
+      <h2 id="offline" className="font-serif text-[1.45rem]">
+        Lecture hors ligne
+      </h2>
+      <p className="mt-2 text-[15px] text-muted-foreground">
+        Les pages déjà ouvertes restent disponibles sans réseau. Tu peux aussi télécharger les 604 pages d’un coup
+        (environ 7 Mo).
+      </p>
+      {progress && progress.done < progress.total ? (
+        <div className="mt-4">
+          <div className="h-2 overflow-hidden rounded-full bg-secondary">
+            <div
+              className="h-full bg-gold transition-[width]"
+              style={{ width: `${(progress.done / progress.total) * 100}%` }}
+            />
+          </div>
+          <p className="mt-2 text-[14px] tabular-nums text-muted-foreground">
+            {progress.done} pages sur {progress.total}
+          </p>
+        </div>
+      ) : (
+        <Button
+          variant="outline"
+          className="mt-4 h-11 rounded-xl px-4 text-[15px]"
+          disabled={!supported || (progress?.done === progress?.total && !!progress)}
+          onClick={start}
+        >
+          {progress ? "Coran téléchargé" : "Télécharger tout le Coran"}
+        </Button>
+      )}
+    </section>
+  );
+}
+
+function DataSection() {
+  const input = useRef<HTMLInputElement>(null);
+  const download = () => {
+    const blob = new Blob([exportData()], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `wird-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  return (
+    <section className="border-t border-line pt-6" aria-labelledby="data">
+      <h2 id="data" className="font-serif text-[1.45rem]">
+        Tes données
+      </h2>
+      <p className="mt-2 text-[15px] text-muted-foreground">
+        Ta progression reste sur cet appareil, sans compte. Exporte-la pour la transférer sur un autre téléphone.
+      </p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button variant="outline" className="h-11 rounded-xl px-4 text-[15px]" onClick={download}>
+          Exporter ma progression
+        </Button>
+        <Button variant="outline" className="h-11 rounded-xl px-4 text-[15px]" onClick={() => input.current?.click()}>
+          Importer un fichier
+        </Button>
+        <input
+          ref={input}
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            try {
+              importData(await file.text());
+              toast("Progression importée");
+            } catch (err) {
+              toast((err as Error).message || "Fichier illisible");
+            }
+            e.target.value = "";
+          }}
+        />
+      </div>
+    </section>
+  );
+}

@@ -1,26 +1,257 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark (&:is([data-theme="nuit"] *));
+
+@font-face {
+  font-family: "KFGQPC Hafs";
+  src: url("/fonts/UthmanicHafs1Ver18.ttf") format("truetype");
+  font-display: block;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-surface: var(--surface);
+  --color-lapis: var(--lapis);
+  --color-lapis-soft: var(--lapis-soft);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-line: var(--line);
+  --font-sans: var(--font-alegreya-sans);
+  --font-serif: var(--font-alegreya);
+  --font-heading: var(--font-alegreya);
+  --font-quran: "KFGQPC Hafs", serif;
+  --font-arabic: var(--font-amiri), serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Vélin: illuminated-manuscript palette (vellum, ink, lapis, gold leaf). */
+:root,
+[data-theme="velin"] {
+  --background: #ece9e0;
+  --surface: #f5f3ec;
+  --foreground: #1e1c18;
+  --muted-foreground: #6a655b;
+  --line: #d5d0c3;
+  --lapis: #2a4478;
+  --lapis-soft: #dbe1ec;
+  --gold: #a88437;
+  --gold-soft: #e7dcc1;
+  --ink-verse: var(--foreground);
+
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface);
+  --popover-foreground: var(--foreground);
+  --primary: var(--lapis);
+  --primary-foreground: #f5f3ec;
+  --secondary: #e2ded2;
+  --secondary-foreground: var(--foreground);
+  --muted: #e2ded2;
+  --accent: var(--lapis-soft);
+  --accent-foreground: var(--lapis);
+  --destructive: #a3362b;
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--lapis);
+  --radius: 0.75rem;
+  color-scheme: light;
+}
+
+[data-theme="sepia"] {
+  --background: #e8dcc4;
+  --surface: #f0e6d2;
+  --foreground: #2a2117;
+  --muted-foreground: #74644e;
+  --line: #d2c2a3;
+  --lapis: #2d4774;
+  --lapis-soft: #d8d9d8;
+  --gold: #946f2c;
+  --gold-soft: #dfcda5;
+  --secondary: #dfd1b6;
+  --muted: #dfd1b6;
+  --primary-foreground: #f0e6d2;
+  color-scheme: light;
+}
+
+[data-theme="nuit"] {
+  --background: #121826;
+  --surface: #1a2233;
+  --foreground: #e6e0d0;
+  --muted-foreground: #9aa1ae;
+  --line: #2b3448;
+  --lapis: #93abdb;
+  --lapis-soft: #24304a;
+  --gold: #cfaa5c;
+  --gold-soft: #3a3324;
+  --secondary: #222b3e;
+  --muted: #222b3e;
+  --primary-foreground: #121826;
+  --destructive: #e07a6c;
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 17px;
+    line-height: 1.5;
+    font-feature-settings: "kern", "liga", "onum";
+  }
+  :focus-visible {
+    outline: 2px solid var(--lapis);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
+/* Arabic UI text and numerals (the Quran font turns digits into verse marks). */
+.font-arabic {
+  font-family: var(--font-arabic);
+}
+
+.font-quran {
+  font-family: var(--font-quran);
+  font-feature-settings: normal;
+  direction: rtl;
+}
+
+/* ——— Mushaf page ——— */
+.mushaf-page {
+  container-type: size;
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
+.mushaf-text {
+  /* Fit 15 lines in height, and 17.5em of text in width (most lines; longer
+     lines are shrunk individually, see mushaf-page.tsx). */
+  --fs: min(calc(100cqw / 17.5), calc(100cqh / 15 / 1.72));
+  font-size: var(--fs);
+  line-height: 1.72;
+  height: calc(var(--fs) * 1.72 * 15);
+}
+.mushaf-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  white-space: nowrap;
+  height: calc(var(--fs) * 1.72);
+}
+.mushaf-line[data-center] {
+  justify-content: center;
+  gap: 0.28em;
+}
+.mushaf-word {
+  border-radius: 0.2em;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+  cursor: pointer;
+}
+.mushaf-word[data-end] {
+  color: var(--gold);
+}
+.mushaf-word[data-selected] {
+  background: var(--lapis-soft);
+  color: var(--lapis);
+}
+.mushaf-word[data-end][data-selected] {
+  color: var(--gold);
+}
+
+/* Surah band: a framed cartouche, like the headers of a printed mushaf. */
+.surah-band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-block: 1px solid var(--gold);
+  background:
+    linear-gradient(var(--background), var(--background)) padding-box,
+    repeating-linear-gradient(90deg, var(--gold) 0 2px, transparent 2px 6px) border-box;
+  outline: 1px solid color-mix(in oklab, var(--gold) 45%, transparent);
+  outline-offset: 3px;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+.surah-band::before,
+.surah-band::after {
+  content: "۞";
+  font-family: var(--font-quran);
+  position: absolute;
+  color: var(--gold);
+  font-size: 0.8em;
+}
+.surah-band::before {
+  right: 0.6em;
+}
+.surah-band::after {
+  left: 0.6em;
+}
+
+/* Horizontal pager: right-to-left like a bound mushaf. */
+.pager {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.pager::-webkit-scrollbar {
+  display: none;
+}
+.pager > .pager-slot {
+  flex: 0 0 100%;
+  width: 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
