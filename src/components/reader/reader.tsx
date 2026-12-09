@@ -155,7 +155,7 @@ function ReaderInner() {
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-background">
       {topBar}
       <div
-        className="safe-top min-h-0 flex-1 pt-14 pb-[calc(env(safe-area-inset-bottom)+3.75rem)] transition-[padding] duration-200 data-[immersive]:pt-1 data-[immersive]:pb-[env(safe-area-inset-bottom)]"
+        className="min-h-0 flex-1 pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(env(safe-area-inset-bottom)+3.75rem)] transition-[padding] duration-200 data-[immersive]:pt-[calc(env(safe-area-inset-top)+0.25rem)] data-[immersive]:pb-[env(safe-area-inset-bottom)]"
         data-immersive={!chrome || undefined}
         style={stacked ? { flex: "none", height: segments.top } : undefined}
       >
@@ -292,7 +292,7 @@ function ReadingCounter({ pages, onKhatmaDone }: { pages: number[]; onKhatmaDone
 
 function FloatingCounter(props: { pages: number[]; onKhatmaDone: () => void }) {
   return (
-    <div className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center pb-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[calc(env(safe-area-inset-bottom)+1rem)]">
       <div className="pointer-events-auto rounded-full shadow-[0_6px_24px_-12px_rgb(0_0_0/0.35)]">
         <ReadingCounter {...props} />
       </div>

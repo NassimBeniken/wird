@@ -48,7 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
 export function PageTitle({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <header className="safe-top mx-auto max-w-2xl px-5 pt-8 pb-4">
+    <header className="mx-auto max-w-2xl px-5 pt-[calc(env(safe-area-inset-top)+2rem)] pb-4">
       <div className="flex items-end justify-between gap-4">
         <h1 className="font-serif text-[2rem] leading-tight">{title}</h1>
         {children}
