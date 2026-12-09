@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BookOpenText, ChevronLeft, Rows3, Type } from "lucide-react";
+import { BookOpenText, ChevronLeft, FileText, Rows3, Type } from "lucide-react";
 import { KhatmaDialog } from "@/components/khatma-dialog";
 import { MushafPager, type PagerHandle } from "@/components/mushaf/mushaf-pager";
-import { PageTranslation } from "@/components/mushaf/page-translation";
+import { PageText } from "@/components/mushaf/page-text";
 import { ReadingView } from "@/components/reading/reading-view";
 import { Slider } from "@/components/ui/slider";
 import { DisplaySheet } from "./display-sheet";
@@ -38,7 +38,9 @@ function ReaderInner() {
   const [start] = useState(() => initialPosition(params));
   const settings = useStore((s) => s.settings);
   const urlMode = params.get("m");
-  const [mode, setMode] = useState<ReadMode>(urlMode === "lecture" || urlMode === "mushaf" ? urlMode : settings.mode);
+  const [mode, setMode] = useState<ReadMode>(
+    urlMode === "lecture" || urlMode === "mushaf" || urlMode === "pages" ? urlMode : settings.mode,
+  );
   const [visible, setVisible] = useState<number[]>([start.page]);
   const [position, setPosition] = useState<{ page: number; key: string | null }>(start);
   const [selected, setSelected] = useState<string | null>(null);
@@ -48,7 +50,8 @@ function ReaderInner() {
   const pager = useRef<PagerHandle>(null);
   const vp = useViewport();
   const segments = useSegments();
-  const spread = wantsSpread(settings.spread, vp, segments);
+  // Text pages are read one at a time, unless a hinge splits the screen in two.
+  const spread = mode === "pages" ? segments.kind === "side-by-side" : wantsSpread(settings.spread, vp, segments);
   const onKhatmaDone = useCallback(() => setKhatmaOpen(true), []);
 
   // Remember where we are, and keep the URL shareable.
@@ -86,8 +89,8 @@ function ReaderInner() {
     <header
       className={cn(
         "safe-top z-30 bg-background/92 backdrop-blur-md transition-[opacity,transform] duration-200",
-        mode === "mushaf" ? "absolute inset-x-0 top-0" : "sticky top-0 border-b border-line/70",
-        mode === "mushaf" && !chrome && "pointer-events-none -translate-y-2 opacity-0",
+        mode !== "lecture" ? "absolute inset-x-0 top-0" : "sticky top-0 border-b border-line/70",
+        mode !== "lecture" && !chrome && "pointer-events-none -translate-y-2 opacity-0",
       )}
     >
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-1 px-2">
@@ -108,7 +111,10 @@ function ReaderInner() {
           <ModeButton active={mode === "mushaf"} onClick={() => switchMode("mushaf")} label="Mushaf">
             <BookOpenText className="size-[18px]" />
           </ModeButton>
-          <ModeButton active={mode === "lecture"} onClick={() => switchMode("lecture")} label="Lecture">
+          <ModeButton active={mode === "pages"} onClick={() => switchMode("pages")} label="Pages en texte">
+            <FileText className="size-[18px]" />
+          </ModeButton>
+          <ModeButton active={mode === "lecture"} onClick={() => switchMode("lecture")} label="Lecture continue">
             <Rows3 className="size-[18px]" />
           </ModeButton>
         </div>
@@ -163,7 +169,8 @@ function ReaderInner() {
           ref={pager}
           page={position.page}
           spread={spread}
-          spreadKind={settings.spreadKind}
+          spreadKind={mode === "pages" ? "pages" : settings.spreadKind}
+          text={mode === "pages"}
           segments={segments}
           selectedKey={selected}
           onSelectVerse={setSelected}
@@ -174,7 +181,13 @@ function ReaderInner() {
       {stacked && <FloatingCounter pages={visible} onKhatmaDone={onKhatmaDone} />}
       {stacked && (
         <div className="min-h-0 flex-1 border-t border-line" style={{ marginTop: segments.hinge }}>
-          <PageTranslation pageNumber={visible[0]} selectedKey={selected} onSelectVerse={setSelected} />
+          <PageText
+            pageNumber={visible[0]}
+            variant="side"
+            selectedKey={selected}
+            onSelectVerse={setSelected}
+            onNextPage={(p) => pager.current?.goTo(p)}
+          />
         </div>
       )}
       {!stacked && (

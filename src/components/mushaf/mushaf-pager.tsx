@@ -2,7 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { MushafPage } from "./mushaf-page";
-import { PageTranslation } from "./page-translation";
+import { PageText } from "./page-text";
 import { usePage, type Segments } from "@/lib/hooks";
 import { prefetchPages, TOTAL_PAGES } from "@/lib/quran";
 import type { SpreadKind } from "@/lib/store";
@@ -13,6 +13,8 @@ type Props = {
   page: number;
   spread: boolean;
   spreadKind: SpreadKind;
+  /** Text pages (French, phonetic…) instead of the Arabic mushaf. */
+  text: boolean;
   segments: Segments;
   selectedKey: string | null;
   onSelectVerse: (key: string) => void;
@@ -40,13 +42,13 @@ function layoutFor(spread: boolean, kind: SpreadKind): Layout {
 }
 
 export const MushafPager = forwardRef<PagerHandle, Props>(function MushafPager(
-  { page, spread, spreadKind, segments, selectedKey, onSelectVerse, onVisible, onBackgroundTap },
+  { page, spread, spreadKind, text, segments, selectedKey, onSelectVerse, onVisible, onBackgroundTap },
   ref,
 ) {
   const scroller = useRef<HTMLDivElement>(null);
   const layout = layoutFor(spread, spreadKind);
   const [current, setCurrent] = useState(() => layout.slotOf(page));
-  const layoutKey = `${spread}-${spreadKind}`;
+  const layoutKey = `${spread}-${spreadKind}-${text}`;
   const visibleRef = useRef(onVisible);
   useEffect(() => {
     visibleRef.current = onVisible;
@@ -135,7 +137,9 @@ export const MushafPager = forwardRef<PagerHandle, Props>(function MushafPager(
           {Math.abs(i - current) <= 1 ? (
             <Slot
               pages={layout.pagesOf(i)}
-              translation={spread && spreadKind === "traduction"}
+              text={text}
+              translation={!text && spread && spreadKind === "traduction"}
+              onNextPage={(p) => scrollToSlot(layout.slotOf(p), true)}
               hinge={hinge}
               selectedKey={selectedKey}
               onSelectVerse={onSelectVerse}
@@ -149,23 +153,53 @@ export const MushafPager = forwardRef<PagerHandle, Props>(function MushafPager(
 
 function Slot({
   pages,
+  text,
   translation,
+  onNextPage,
   hinge,
   selectedKey,
   onSelectVerse,
 }: {
   pages: number[];
+  text: boolean;
   translation: boolean;
+  onNextPage: (page: number) => void;
   hinge: number;
   selectedKey: string | null;
   onSelectVerse: (key: string) => void;
 }) {
+  if (text) {
+    // Same pages as the mushaf, so progress and position carry over between the two.
+    return (
+      <div
+        className="grid h-full grid-rows-1"
+        style={{ gridTemplateColumns: `repeat(${pages.length}, minmax(0, 1fr))`, columnGap: hinge }}
+      >
+        {pages.map((p) => (
+          <PageText
+            key={p}
+            pageNumber={p}
+            variant="full"
+            selectedKey={selectedKey}
+            onSelectVerse={onSelectVerse}
+            onNextPage={onNextPage}
+          />
+        ))}
+      </div>
+    );
+  }
   if (translation) {
     return (
       <div className="grid h-full grid-cols-2" style={{ columnGap: hinge }}>
         <LoadedPage n={pages[0]} selectedKey={selectedKey} onSelectVerse={onSelectVerse} />
         <div dir="ltr" className="h-full min-h-0 border-r border-line/70">
-          <PageTranslation pageNumber={pages[0]} selectedKey={selectedKey} onSelectVerse={onSelectVerse} />
+          <PageText
+            pageNumber={pages[0]}
+            variant="side"
+            selectedKey={selectedKey}
+            onSelectVerse={onSelectVerse}
+            onNextPage={onNextPage}
+          />
         </div>
       </div>
     );

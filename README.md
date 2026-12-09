@@ -3,6 +3,7 @@
 **Wird** (وِرْد, la portion du Coran qu'on s'engage à lire chaque jour) est une application web pour lire le Coran sur téléphone, un peu chaque jour.
 
 - **Mushaf de Médine** page par page (604 pages, 15 lignes), avec la police officielle du Complexe du Roi Fahd. On tourne les pages de droite à gauche, comme dans un vrai mushaf.
+- **Pages en texte** : les mêmes 604 pages, en français, phonétique et/ou arabe. Quand une page dépasse l'écran, un repère indique combien de versets restent plus bas, pour ne pas tourner la page trop tôt.
 - **Mode lecture** verset par verset : arabe, **phonétique** et **français** (Hamidullah), à afficher ou masquer.
 - **Double page automatique** sur les grands écrans et les pliables ouverts (iPhone Duo, Galaxy Z Fold, Pixel Fold), avec une option « page et traduction ». Sur les pliables Android à moitié pliés (position table), le mushaf s'affiche en haut et la traduction en bas.
 - **Objectifs** : finir le Coran en N jours, N pages par jour ou par semaine. Le plan du jour se recalcule seul.

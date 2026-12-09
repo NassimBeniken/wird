@@ -30,7 +30,10 @@ export function DisplaySettings({ className }: { className?: string }) {
 
   return (
     <div className={cn("space-y-6", className)}>
-      <Field label="Texte affiché en mode lecture">
+      <Field
+        label="Texte affiché"
+        hint="Pour les pages en texte et la lecture continue. Le mushaf reste en arabe ; touchez un verset pour sa traduction."
+      >
         <div className="flex gap-2">
           <LayerChip active={layers.ar} onToggle={() => toggle("ar")}>
             Arabe
@@ -44,7 +47,7 @@ export function DisplaySettings({ className }: { className?: string }) {
         </div>
       </Field>
 
-      <Field label={`Taille de l’arabe : ${Math.round(settings.arabicScale * 100)} %`}>
+      <Field label={`Taille de l’arabe en texte : ${Math.round(settings.arabicScale * 100)} %`}>
         <Slider
           min={0.8}
           max={1.6}

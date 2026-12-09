@@ -218,6 +218,17 @@
   left: 0.6em;
 }
 
+/* "There is more below" chevron on text pages. */
+@keyframes nudge {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
 /* Horizontal pager: right-to-left like a bound mushaf. */
 .pager {
   display: flex;

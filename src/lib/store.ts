@@ -5,7 +5,8 @@ import { dayKey } from "./dates";
 import { TOTAL_PAGES } from "./quran";
 
 export type Theme = "auto" | "velin" | "sepia" | "nuit";
-export type ReadMode = "mushaf" | "lecture";
+/** mushaf: Arabic pages; pages: the same pages as text; lecture: continuous scroll. */
+export type ReadMode = "mushaf" | "pages" | "lecture";
 export type SpreadPref = "auto" | "single" | "double";
 export type SpreadKind = "pages" | "traduction";
 
