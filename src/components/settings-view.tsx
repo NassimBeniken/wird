@@ -174,7 +174,7 @@ function ScreenInfo() {
       [
         `Fenêtre ${window.innerWidth} × ${window.innerHeight}, écran ${screen.width} × ${screen.height}`,
         `Marges système : haut ${px(cs.paddingTop)}, droite ${px(cs.paddingRight)}, bas ${px(cs.paddingBottom)}, gauche ${px(cs.paddingLeft)}`,
-        `${standalone ? "App installée" : "Navigateur"}, mode Duo ${"duo" in root ? "oui" : "non"}, commandes ${"rail" in root ? "à droite" : "en bas"}`,
+        `${standalone ? "App installée" : "Navigateur"}, commandes ${"rail" in root ? "à droite" : "en bas"}`,
       ].join("\n"),
     );
     probe.remove();

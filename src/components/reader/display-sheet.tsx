@@ -75,7 +75,7 @@ export function DisplaySettings({ className }: { className?: string }) {
 
       <Field
         label="Commandes"
-        hint="À droite, les boutons sont dans une bande verticale, à portée du pouce, comme dans les apps faites pour l’iPhone Duo. En automatique, Wird les met à droite sur l’écran extérieur de l’iPhone Duo et sur les écrans tenus à l’horizontale."
+        hint="À droite, les boutons sont dans une bande verticale, à portée du pouce, comme dans les apps faites pour l’iPhone Duo. En automatique, Wird les met à droite quand un écran tactile est tenu à l’horizontale, comme l’iPhone Duo déplié."
       >
         <Segmented<ControlsPref>
           label="Commandes"

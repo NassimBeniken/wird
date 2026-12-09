@@ -33,7 +33,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className={cn(
           "safe-bottom shrink-0 border-t border-line/80 bg-background",
           // On iPhone Duo, Apple puts the tab bar at the bottom of a strip on the right, within thumb reach.
-          "rail-strip rail:flex rail:w-(--rail-w) rail:flex-col rail:justify-end rail:border-t-0 rail:border-l rail:pt-[env(safe-area-inset-top)] rail:pr-(--rail-pr) rail:pb-[calc(env(safe-area-inset-bottom)+0.75rem)]",
+          "rail:flex rail:w-(--rail-w) rail:flex-col rail:justify-end rail:border-t-0 rail:border-l rail:pt-[env(safe-area-inset-top)] rail:pr-(--rail-pr) rail:pb-[calc(env(safe-area-inset-bottom)+0.75rem)]",
         )}
       >
         <ul className="mx-auto flex h-16 max-w-lg items-stretch rail:h-auto rail:w-full rail:flex-col rail:gap-1">

@@ -29,8 +29,9 @@ export const metadata: Metadata = {
   description:
     "Lire le Coran chaque jour : mushaf de Médine, traduction française, phonétique et objectifs de lecture.",
   applicationName: "Wird",
-  // No appleWebApp here: Next would always add a "default" status bar style, and
-  // on iPhone Duo it must be black-translucent (see themeScript and the <head> below).
+  // "default" keeps the status bar in the theme color (theme-color, kept in sync by ThemeSync).
+  // On iPhone Duo, iOS keeps the status strip on the right for itself whatever the style.
+  appleWebApp: { capable: true, title: "Wird", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 
@@ -45,10 +46,7 @@ export const viewport: Viewport = {
 };
 
 // Applies the saved theme and control placement (see lib/rail.ts) before first paint to avoid a flash.
-// On iPhone Duo (home-screen app, phone-sized screen with Duo proportions), the status bar
-// is black-translucent: only then may the app draw in the status strip on the right, where
-// the control strip goes. iOS then writes the clock in white, so that strip is dark (globals.css).
-const themeScript = `(function(){try{var s=JSON.parse(localStorage.getItem('wird:v1')||'{}');var t=(s.settings&&s.settings.theme)||'auto';if(t==='auto'){t=matchMedia('(prefers-color-scheme: dark)').matches?'nuit':'velin'}document.documentElement.dataset.theme=t;var c=(s.settings&&s.settings.controls)||'auto';if(c==='side'||(c==='auto'&&matchMedia('(pointer: coarse) and (min-aspect-ratio: 3/5) and (max-width: 559px), (pointer: coarse) and (min-aspect-ratio: 1/1) and (max-width: 1000px)').matches))document.documentElement.dataset.rail=''}catch(e){}var a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height),duo=navigator.standalone===true&&a>=420&&a<700&&a/b>=0.6,m=document.createElement('meta');m.name='apple-mobile-web-app-status-bar-style';m.content=duo?'black-translucent':'default';document.head.appendChild(m);if(duo)document.documentElement.dataset.duo=''})()`;
+const themeScript = `(function(){try{var s=JSON.parse(localStorage.getItem('wird:v1')||'{}');var t=(s.settings&&s.settings.theme)||'auto';if(t==='auto'){t=matchMedia('(prefers-color-scheme: dark)').matches?'nuit':'velin'}document.documentElement.dataset.theme=t;var c=(s.settings&&s.settings.controls)||'auto';if(c==='side'||(c==='auto'&&matchMedia('(pointer: coarse) and (min-aspect-ratio: 1/1) and (max-width: 1000px)').matches))document.documentElement.dataset.rail=''}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -58,8 +56,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <head>
-        <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-title" content="Wird" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <link rel="preload" href="/fonts/UthmanicHafs1Ver18.ttf" as="font" type="font/ttf" crossOrigin="" />
       </head>
