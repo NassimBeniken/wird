@@ -39,14 +39,12 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ece9e0" },
-    { media: "(prefers-color-scheme: dark)", color: "#121826" },
-  ],
+  // No themeColor here: the <meta name="theme-color"> is created by themeScript and
+  // replaced by ThemeSync, so the status bar follows the theme chosen in the app.
 };
 
 // Applies the saved theme and control placement (see lib/rail.ts) before first paint to avoid a flash.
-const themeScript = `(function(){try{var s=JSON.parse(localStorage.getItem('wird:v1')||'{}');var t=(s.settings&&s.settings.theme)||'auto';if(t==='auto'){t=matchMedia('(prefers-color-scheme: dark)').matches?'nuit':'velin'}document.documentElement.dataset.theme=t;var c=(s.settings&&s.settings.controls)||'auto';if(c==='side'||(c==='auto'&&matchMedia('(pointer: coarse) and (min-aspect-ratio: 1/1) and (max-width: 1000px)').matches))document.documentElement.dataset.rail=''}catch(e){}})()`;
+const themeScript = `(function(){try{var s=JSON.parse(localStorage.getItem('wird:v1')||'{}');var t=(s.settings&&s.settings.theme)||'auto';if(t==='auto'){t=matchMedia('(prefers-color-scheme: dark)').matches?'nuit':'velin'}document.documentElement.dataset.theme=t;var m=document.createElement('meta');m.name='theme-color';m.content={velin:'#ece9e0',sepia:'#e8dcc4',nuit:'#121826'}[t];document.head.appendChild(m);var c=(s.settings&&s.settings.controls)||'auto';if(c==='side'||(c==='auto'&&matchMedia('(pointer: coarse) and (min-aspect-ratio: 1/1) and (max-width: 1000px)').matches))document.documentElement.dataset.rail=''}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
