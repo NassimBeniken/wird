@@ -382,7 +382,7 @@ function PageScrubber({ page, onCommit }: { page: number; onCommit: (p: number) 
   );
 }
 
-/** Today's page count, with a ring filling up while the current page is being read. */
+/** Today's page count, with a ring showing how much of today's goal is done. */
 function ReadingCounter({
   pages,
   onKhatmaDone,
@@ -393,9 +393,10 @@ function ReadingCounter({
   /** Stacked ring and count, for the side strip. */
   compact?: boolean;
 }) {
-  const progress = useReadingTracker(pages, onKhatmaDone);
+  useReadingTracker(pages, onKhatmaDone);
   const plan = todayPlan(useStore((st) => st));
   const done = plan.readToday >= plan.target && plan.target > 0;
+  const progress = plan.target > 0 ? Math.min(1, plan.readToday / plan.target) : 0;
   const r = 6;
   const c = 2 * Math.PI * r;
   return (
@@ -409,7 +410,6 @@ function ReadingCounter({
         done ? "bg-gold-soft text-foreground" : "bg-secondary text-muted-foreground",
       )}
       aria-label={`${plan.readToday} pages lues aujourd’hui sur ${plan.target}`}
-      title="Une page compte comme lue après 15 secondes à l’écran"
     >
       <svg viewBox="0 0 16 16" className={cn("-rotate-90", compact ? "size-6" : "size-4")} aria-hidden>
         <circle cx="8" cy="8" r={r} fill="none" stroke="var(--line)" strokeWidth="2" />
@@ -423,7 +423,7 @@ function ReadingCounter({
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - progress)}
-          className="transition-[stroke-dashoffset] duration-1000 ease-linear"
+          className="transition-[stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
         />
       </svg>
       <span key={plan.readToday} className="animate-in zoom-in-90 fade-in duration-300">

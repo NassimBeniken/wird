@@ -2,7 +2,9 @@ import { addDays, dayKey, daysBetween, weekStart } from "./dates";
 import { juzList, juzPages, TOTAL_PAGES } from "./quran";
 import type { Goal, State } from "./store";
 
-export const MIN_SECONDS_ON_PAGE = 15;
+/** Seconds a page stays on screen before it counts as read: long enough to
+ * ignore pages flipped past, short enough to never be noticed. */
+export const MIN_SECONDS_ON_PAGE = 5;
 
 export function pagesOn(state: State, day: string): number {
   return state.log[day]?.length ?? 0;
