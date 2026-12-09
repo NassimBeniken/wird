@@ -63,7 +63,7 @@ export function DisplaySettings({ className }: { className?: string }) {
         <Segmented<Theme>
           label="Thème"
           value={settings.theme}
-          onChange={(theme) => updateSettings({ theme })}
+          onChange={changeTheme}
           options={[
             { value: "auto", label: "Auto" },
             { value: "velin", label: "Vélin" },
@@ -128,4 +128,16 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
       {hint && <p className="mt-2 text-[13px] leading-snug text-muted-foreground">{hint}</p>}
     </div>
   );
+}
+
+/**
+ * An iOS home-screen app only reads the status bar color when it loads, so a theme
+ * chosen by the user reloads it there (the reader keeps its page in the URL).
+ * Only here, on the user's choice: never from an effect, which could loop.
+ */
+function changeTheme(theme: Theme) {
+  updateSettings({ theme });
+  if ((navigator as Navigator & { standalone?: boolean }).standalone === true) {
+    window.setTimeout(() => window.location.reload(), 150);
+  }
 }
