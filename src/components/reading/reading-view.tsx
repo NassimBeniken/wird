@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { VerseBlock, type Layers } from "@/components/verse-block";
 import { usePage } from "@/lib/hooks";
 import { loadPage, meta, pageOfVerse, surah, TOTAL_PAGES, type Verse } from "@/lib/quran";
 import { cn } from "@/lib/utils";
 
 type Props = {
+  /** The element that scrolls (the window never does). */
+  scroller: RefObject<HTMLDivElement | null>;
   startPage: number;
   startKey?: string | null;
   layers: Layers;
@@ -22,6 +24,7 @@ type Props = {
  * and prepended (with scroll compensation) while scrolling up.
  */
 export function ReadingView({
+  scroller,
   startPage,
   startKey: requestedKey,
   layers,
@@ -52,28 +55,29 @@ export function ReadingView({
         window.clearInterval(id);
         // A surah opening scrolls to its header, not to the first verse below it.
         const target = a === "1" ? el?.parentElement : el;
-        target?.scrollIntoView({ block: "start" });
+        const box = scroller.current;
+        if (target && box) box.scrollTop += target.getBoundingClientRect().top - box.getBoundingClientRect().top;
         ready.current = true;
       }
     }, 50);
     return () => window.clearInterval(id);
-  }, [startKey]);
+  }, [startKey, scroller]);
 
   // Load more pages near either end of the document.
   const check = useRef(() => {});
   useLayoutEffect(() => {
     check.current = () => {
-      if (!ready.current || anchor.current) return;
-      const doc = document.documentElement;
+      const doc = scroller.current;
+      if (!doc || !ready.current || anchor.current) return;
       const [a, b] = range;
-      if (doc.scrollHeight - (window.scrollY + window.innerHeight) < 1600 && b < TOTAL_PAGES) {
+      if (doc.scrollHeight - (doc.scrollTop + doc.clientHeight) < 1600 && b < TOTAL_PAGES) {
         setRange([a, Math.min(b + 2, TOTAL_PAGES)]);
-      } else if (window.scrollY < 700 && a > 1 && !prepending.current) {
+      } else if (doc.scrollTop < 700 && a > 1 && !prepending.current) {
         // Wait for the data so the inserted page renders at its final height.
         prepending.current = true;
         loadPage(a - 1).then(
           () => {
-            anchor.current = { height: doc.scrollHeight, y: window.scrollY };
+            anchor.current = { height: doc.scrollHeight, y: doc.scrollTop };
             setRange(([x, y]) => [Math.min(x, a - 1), y]);
             prepending.current = false;
           },
@@ -86,36 +90,41 @@ export function ReadingView({
   });
 
   useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
     let frame = 0;
     const onScroll = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => check.current());
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    box.addEventListener("scroll", onScroll, { passive: true });
     const id = window.setInterval(() => check.current(), 600);
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      box.removeEventListener("scroll", onScroll);
       window.clearInterval(id);
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [scroller]);
 
   // Keep the reader in place when content is inserted above.
   useLayoutEffect(() => {
     const a = anchor.current;
     if (!a) return;
-    const delta = document.documentElement.scrollHeight - a.height;
-    if (delta > 0) window.scrollTo({ top: a.y + delta, behavior: "instant" });
+    const box = scroller.current;
+    const delta = box ? box.scrollHeight - a.height : 0;
+    if (box && delta > 0) box.scrollTo({ top: a.y + delta, behavior: "instant" });
     anchor.current = null;
   });
 
   // Track the topmost visible verse.
   useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
     let frame = 0;
     const onScroll = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        const y = 96;
+        const y = box.getBoundingClientRect().top + 40;
         const nodes = document.querySelectorAll<HTMLElement>("[data-reading] [data-k]");
         let best: HTMLElement | null = null;
         for (const n of nodes) {
@@ -129,13 +138,13 @@ export function ReadingView({
         if (k) positionRef.current(pageOfVerse(k), k);
       });
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
+    box.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      box.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [scroller]);
 
   const pages = [];
   for (let p = range[0]; p <= range[1]; p++) pages.push(p);

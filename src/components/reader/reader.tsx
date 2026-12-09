@@ -48,6 +48,7 @@ function ReaderInner() {
   const [displayOpen, setDisplayOpen] = useState(false);
   const [khatmaOpen, setKhatmaOpen] = useState(false);
   const pager = useRef<PagerHandle>(null);
+  const readingScroller = useRef<HTMLDivElement>(null);
   const vp = useViewport();
   const segments = useSegments();
   // Text pages are read one at a time, unless a hinge splits the screen in two.
@@ -78,7 +79,6 @@ function ReaderInner() {
     setSelected(null);
     setMode(m);
     updateSettings({ mode: m });
-    window.scrollTo({ top: 0 });
   };
 
   const s = surahOfPage(position.page);
@@ -89,7 +89,7 @@ function ReaderInner() {
     <header
       className={cn(
         "safe-top z-30 bg-background/92 backdrop-blur-md transition-[opacity,transform] duration-200",
-        mode !== "lecture" ? "absolute inset-x-0 top-0" : "sticky top-0 border-b border-line/70",
+        mode !== "lecture" ? "absolute inset-x-0 top-0" : "relative shrink-0 border-b border-line/70",
         mode !== "lecture" && !chrome && "pointer-events-none -translate-y-2 opacity-0",
       )}
     >
@@ -140,17 +140,21 @@ function ReaderInner() {
 
   if (mode === "lecture") {
     return (
-      <div className="min-h-dvh">
+      // Same as the tab pages: an inner scroller, never the window (see AppShell).
+      <div className="fixed inset-0 flex flex-col bg-background">
         {topBar}
-        <ReadingView
-          startPage={position.page}
-          startKey={position.key}
-          layers={settings.layers}
-          arabicScale={settings.arabicScale}
-          selectedKey={selected}
-          onSelectVerse={setSelected}
-          onPosition={onReadingPosition}
-        />
+        <div ref={readingScroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <ReadingView
+            scroller={readingScroller}
+            startPage={position.page}
+            startKey={position.key}
+            layers={settings.layers}
+            arabicScale={settings.arabicScale}
+            selectedKey={selected}
+            onSelectVerse={setSelected}
+            onPosition={onReadingPosition}
+          />
+        </div>
         <FloatingCounter pages={visible} onKhatmaDone={onKhatmaDone} />
         {sheets}
       </div>
@@ -305,7 +309,7 @@ function ReadingCounter({ pages, onKhatmaDone }: { pages: number[]; onKhatmaDone
 
 function FloatingCounter(props: { pages: number[]; onKhatmaDone: () => void }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center pb-[calc(env(safe-area-inset-bottom)+1rem)]">
       <div className="pointer-events-auto rounded-full shadow-[0_6px_24px_-12px_rgb(0_0_0/0.35)]">
         <ReadingCounter {...props} />
       </div>
