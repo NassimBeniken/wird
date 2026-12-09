@@ -14,7 +14,7 @@ import { VerseSheet } from "./verse-sheet";
 import { useSegments, useViewport, wantsSpread } from "@/lib/hooks";
 import { todayPlan } from "@/lib/progress";
 import { juzOfPage, pageOfVerse, parseVerseQuery, surahOfPage, TOTAL_PAGES } from "@/lib/quran";
-import { MIN_SECONDS_ON_PAGE } from "@/lib/progress";
+import { secondsOnPage } from "@/lib/progress";
 import { useRail } from "@/lib/rail";
 import { getState, setLast, updateSettings, useHydrated, useStore, type ReadMode } from "@/lib/store";
 import { useReadingTracker } from "@/lib/use-reading-tracker";
@@ -65,14 +65,15 @@ function ReaderInner() {
   useEffect(() => {
     positionRef.current = position;
   });
+  const settleSeconds = secondsOnPage(settings.pageTimer);
   useEffect(() => {
     const id = window.setTimeout(() => {
       const p = positionRef.current;
       settledPage.current = p.page;
       setLast(p.page, p.key ?? undefined);
-    }, MIN_SECONDS_ON_PAGE * 1000);
+    }, settleSeconds * 1000);
     return () => window.clearTimeout(id);
-  }, [position.page]);
+  }, [position.page, settleSeconds]);
   // Within a page already settled, follow the verse (continuous reading).
   useEffect(() => {
     if (settledPage.current === position.page) setLast(position.page, position.key ?? undefined);
@@ -382,7 +383,10 @@ function PageScrubber({ page, onCommit }: { page: number; onCommit: (p: number) 
   );
 }
 
-/** Today's page count, with a ring showing how much of today's goal is done. */
+/**
+ * Today's page count. The ring shows today's goal, or, with the page timer
+ * setting on, fills up while the page on screen is being counted.
+ */
 function ReadingCounter({
   pages,
   onKhatmaDone,
@@ -393,10 +397,12 @@ function ReadingCounter({
   /** Stacked ring and count, for the side strip. */
   compact?: boolean;
 }) {
-  useReadingTracker(pages, onKhatmaDone);
+  const pageTimer = useStore((st) => st.settings.pageTimer);
+  const pageProgress = useReadingTracker(pages, secondsOnPage(pageTimer), onKhatmaDone);
   const plan = todayPlan(useStore((st) => st));
   const done = plan.readToday >= plan.target && plan.target > 0;
-  const progress = plan.target > 0 ? Math.min(1, plan.readToday / plan.target) : 0;
+  const goalProgress = plan.target > 0 ? Math.min(1, plan.readToday / plan.target) : 0;
+  const progress = pageTimer ? pageProgress : goalProgress;
   const r = 6;
   const c = 2 * Math.PI * r;
   return (
@@ -423,7 +429,10 @@ function ReadingCounter({
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - progress)}
-          className="transition-[stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
+          className={cn(
+            "transition-[stroke-dashoffset] motion-reduce:transition-none",
+            pageTimer ? "duration-1000 ease-linear" : "duration-500 ease-out",
+          )}
         />
       </svg>
       <span key={plan.readToday} className="animate-in zoom-in-90 fade-in duration-300">

@@ -28,6 +28,8 @@ export type State = {
     spread: SpreadPref;
     spreadKind: SpreadKind;
     controls: ControlsPref;
+    /** Show a ring filling up while each page is being counted (15 s instead of a silent 5 s). */
+    pageTimer: boolean;
   };
   goal: Goal | null;
   last: { page: number; key?: string; at: number } | null;
@@ -54,6 +56,7 @@ export const defaultState = (): State => ({
     spread: "auto",
     spreadKind: "pages",
     controls: "auto",
+    pageTimer: false,
   },
   goal: null,
   last: null,

@@ -1,21 +1,23 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { dayKey } from "./dates";
 import { toast } from "sonner";
-import { completedJuzWith, MIN_SECONDS_ON_PAGE, todayPlan } from "./progress";
+import { completedJuzWith, todayPlan } from "./progress";
 import { getState, markPageRead } from "./store";
 
 /**
- * Counts a page as read once it has stayed on screen long enough
- * (MIN_SECONDS_ON_PAGE per page, while the app is in the foreground).
- * With two pages visible, they are counted one after the other.
- * Pages already counted today are skipped. Nothing is shown while it waits:
- * the delay only keeps pages flipped past from counting.
+ * Counts a page as read once it has stayed on screen for `seconds`
+ * (while the app is in the foreground). With two pages visible, they are
+ * counted one after the other. Pages already counted today are skipped.
+ *
+ * Returns how far the page being read is from being counted (0 to 1),
+ * or 1 when every page on screen is already counted.
  */
-export function useReadingTracker(pages: number[], onKhatmaDone: () => void): void {
+export function useReadingTracker(pages: number[], seconds: number, onKhatmaDone: () => void): number {
   const key = pages.join(",");
   const done = useRef(onKhatmaDone);
+  const [progress, setProgress] = useState<{ key: string; value: number }>({ key: "", value: 0 });
   useEffect(() => {
     done.current = onKhatmaDone;
   });
@@ -29,19 +31,26 @@ export function useReadingTracker(pages: number[], onKhatmaDone: () => void): vo
       .map(Number)
       .filter((p) => !counted.includes(p));
     if (list.length === 0) return;
-    let seconds = 0;
+    let elapsed = 0;
     let marked = 0;
     const id = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      seconds++;
-      while (marked < list.length && seconds >= MIN_SECONDS_ON_PAGE * (marked + 1)) {
+      elapsed++;
+      while (marked < list.length && elapsed >= seconds * (marked + 1)) {
         record(list[marked], () => done.current());
         marked++;
       }
+      const value = marked >= list.length ? 1 : (elapsed - marked * seconds) / seconds;
+      setProgress({ key, value });
       if (marked >= list.length) window.clearInterval(id);
     }, 1000);
     return () => window.clearInterval(id);
-  }, [key]);
+  }, [key, seconds]);
+
+  if (progress.key === key) return progress.value;
+  // Not started yet for these pages: full if they are all counted already.
+  const counted = getState().log[dayKey()] ?? [];
+  return pages.length > 0 && pages.every((p) => counted.includes(p)) ? 1 : 0;
 }
 
 function record(page: number, onKhatmaDone: () => void) {

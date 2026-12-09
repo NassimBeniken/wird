@@ -90,6 +90,25 @@ export function DisplaySettings({ className }: { className?: string }) {
       </Field>
 
       <Field
+        label="Comptage des pages"
+        hint={
+          settings.pageTimer
+            ? "Une page compte comme lue après 15 secondes à l’écran. Le cercle du compteur se remplit pendant ce temps."
+            : "Une page compte comme lue après quelques secondes à l’écran, sans rien afficher. Le cercle du compteur montre l’objectif du jour."
+        }
+      >
+        <Segmented<"off" | "on">
+          label="Comptage des pages"
+          value={settings.pageTimer ? "on" : "off"}
+          onChange={(v) => updateSettings({ pageTimer: v === "on" })}
+          options={[
+            { value: "off", label: "Discret" },
+            { value: "on", label: "Avec minuteur" },
+          ]}
+        />
+      </Field>
+
+      <Field
         label="Double page"
         hint="En automatique, Wird ouvre le mushaf en double page sur les écrans larges et les pliables ouverts."
       >

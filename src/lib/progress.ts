@@ -2,9 +2,14 @@ import { addDays, dayKey, daysBetween, weekStart } from "./dates";
 import { juzList, juzPages, TOTAL_PAGES } from "./quran";
 import type { Goal, State } from "./store";
 
-/** Seconds a page stays on screen before it counts as read: long enough to
- * ignore pages flipped past, short enough to never be noticed. */
-export const MIN_SECONDS_ON_PAGE = 5;
+/**
+ * Seconds a page stays on screen before it counts as read. By default the
+ * wait is short and silent: it only keeps pages flipped past from counting.
+ * With the page timer on (a setting), it is longer and shown as a ring.
+ */
+export function secondsOnPage(pageTimer: boolean): number {
+  return pageTimer ? 15 : 5;
+}
 
 export function pagesOn(state: State, day: string): number {
   return state.log[day]?.length ?? 0;

@@ -12,7 +12,7 @@
 - **Hors ligne** : application installable (PWA), le Coran entier peut être téléchargé (environ 7 Mo).
 - **Sans compte** : la progression reste sur l'appareil (export et import en JSON).
 
-Une page compte comme lue quand elle reste quelques secondes à l'écran, sans rien afficher pendant ce temps : ça évite seulement de compter les pages qu'on fait défiler (`MIN_SECONDS_ON_PAGE` dans `src/lib/progress.ts`).
+Une page compte comme lue quand elle reste quelques secondes à l'écran, sans rien afficher : ça évite seulement de compter les pages qu'on fait défiler. Le réglage « Comptage des pages » (menu « T ») propose aussi un minuteur visible de 15 secondes par page (`secondsOnPage` dans `src/lib/progress.ts`).
 
 ## Lancer le projet
 
