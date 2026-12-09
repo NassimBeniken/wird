@@ -4,7 +4,7 @@ import { LayerChip, Segmented } from "@/components/segmented";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
-import { updateSettings, useStore, type SpreadKind, type SpreadPref, type Theme } from "@/lib/store";
+import { updateSettings, useStore, type ControlsPref, type SpreadKind, type SpreadPref, type Theme } from "@/lib/store";
 
 export function DisplaySheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   return (
@@ -69,6 +69,22 @@ export function DisplaySettings({ className }: { className?: string }) {
             { value: "velin", label: "Vélin" },
             { value: "sepia", label: "Sépia" },
             { value: "nuit", label: "Nuit" },
+          ]}
+        />
+      </Field>
+
+      <Field
+        label="Commandes"
+        hint="À droite, les boutons sont dans une bande verticale, à portée du pouce, comme dans les apps faites pour l’iPhone Duo. En automatique, Wird les met à droite sur l’écran extérieur de l’iPhone Duo et sur les écrans tenus à l’horizontale."
+      >
+        <Segmented<ControlsPref>
+          label="Commandes"
+          value={settings.controls}
+          onChange={(controls) => updateSettings({ controls })}
+          options={[
+            { value: "auto", label: "Auto" },
+            { value: "bottom", label: "En bas" },
+            { value: "side", label: "À droite" },
           ]}
         />
       </Field>

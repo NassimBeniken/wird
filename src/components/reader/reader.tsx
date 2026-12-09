@@ -15,6 +15,7 @@ import { useSegments, useViewport, wantsSpread } from "@/lib/hooks";
 import { todayPlan } from "@/lib/progress";
 import { juzOfPage, pageOfVerse, parseVerseQuery, surahOfPage, TOTAL_PAGES } from "@/lib/quran";
 import { MIN_SECONDS_ON_PAGE } from "@/lib/progress";
+import { useRail } from "@/lib/rail";
 import { getState, setLast, updateSettings, useHydrated, useStore, type ReadMode } from "@/lib/store";
 import { useReadingTracker } from "@/lib/use-reading-tracker";
 import { cn } from "@/lib/utils";
@@ -105,6 +106,51 @@ function ReaderInner() {
   const s = surahOfPage(position.page);
   const juz = juzOfPage(position.page);
   const stacked = mode === "mushaf" && segments.kind === "stacked";
+  const rail = useRail() && !stacked;
+
+  const modeSwitch = (
+    <div
+      className={cn("flex rounded-full bg-secondary p-0.5", rail && "flex-col")}
+      role="radiogroup"
+      aria-label="Mode de lecture"
+    >
+      <ModeButton active={mode === "mushaf"} onClick={() => switchMode("mushaf")} label="Mushaf" tall={rail}>
+        <BookOpenText className="size-[18px]" />
+      </ModeButton>
+      <ModeButton active={mode === "pages"} onClick={() => switchMode("pages")} label="Pages en texte" tall={rail}>
+        <FileText className="size-[18px]" />
+      </ModeButton>
+      <ModeButton
+        active={mode === "lecture"}
+        onClick={() => switchMode("lecture")}
+        label="Lecture continue"
+        tall={rail}
+      >
+        <Rows3 className="size-[18px]" />
+      </ModeButton>
+    </div>
+  );
+
+  const backLink = (
+    <Link
+      href="/"
+      className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+      aria-label="Retour à l’accueil"
+    >
+      <ChevronLeft className="size-6" />
+    </Link>
+  );
+
+  const displayButton = (
+    <button
+      type="button"
+      onClick={() => setDisplayOpen(true)}
+      className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+      aria-label="Réglages d’affichage"
+    >
+      <Type className="size-5" />
+    </button>
+  );
 
   const topBar = (
     <header
@@ -115,38 +161,15 @@ function ReaderInner() {
       )}
     >
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-1 px-2">
-        <Link
-          href="/"
-          className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
-          aria-label="Retour à l’accueil"
-        >
-          <ChevronLeft className="size-6" />
-        </Link>
+        {backLink}
         <div className="min-w-0 flex-1 leading-tight">
           <p className="truncate font-serif text-[17px]">{s.tr}</p>
           <p className="text-[13px] tabular-nums text-muted-foreground">
             Page {visible.length > 1 ? `${visible[0]}-${visible[1]}` : position.page}, juz {juz}
           </p>
         </div>
-        <div className="flex rounded-full bg-secondary p-0.5" role="radiogroup" aria-label="Mode de lecture">
-          <ModeButton active={mode === "mushaf"} onClick={() => switchMode("mushaf")} label="Mushaf">
-            <BookOpenText className="size-[18px]" />
-          </ModeButton>
-          <ModeButton active={mode === "pages"} onClick={() => switchMode("pages")} label="Pages en texte">
-            <FileText className="size-[18px]" />
-          </ModeButton>
-          <ModeButton active={mode === "lecture"} onClick={() => switchMode("lecture")} label="Lecture continue">
-            <Rows3 className="size-[18px]" />
-          </ModeButton>
-        </div>
-        <button
-          type="button"
-          onClick={() => setDisplayOpen(true)}
-          className="flex size-11 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
-          aria-label="Réglages d’affichage"
-        >
-          <Type className="size-5" />
-        </button>
+        {modeSwitch}
+        {displayButton}
       </div>
     </header>
   );
@@ -158,6 +181,73 @@ function ReaderInner() {
       <KhatmaDialog open={khatmaOpen} onOpenChange={setKhatmaOpen} />
     </>
   );
+
+  if (rail) {
+    // iPhone Duo layout: content on the left, every control in a strip on the right,
+    // tools at the top and today's count at the bottom, within thumb reach.
+    return (
+      <div className="fixed inset-0 flex bg-background">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="safe-top shrink-0 px-5">
+            <div className="flex h-11 items-baseline gap-3 pt-3">
+              <p className="truncate font-serif text-[17px]">{s.tr}</p>
+              <p className="shrink-0 text-[13px] tabular-nums text-muted-foreground">
+                Page {visible.length > 1 ? `${visible[0]}-${visible[1]}` : position.page}, juz {juz}
+              </p>
+            </div>
+          </header>
+          {mode === "lecture" ? (
+            <div ref={readingScroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <ReadingView
+                scroller={readingScroller}
+                startPage={position.page}
+                startKey={position.key}
+                layers={settings.layers}
+                arabicScale={settings.arabicScale}
+                selectedKey={selected}
+                onSelectVerse={setSelected}
+                onPosition={onReadingPosition}
+              />
+            </div>
+          ) : (
+            <>
+              <div className="min-h-0 flex-1 pt-1">
+                <MushafPager
+                  ref={pager}
+                  page={position.page}
+                  spread={spread}
+                  spreadKind={mode === "pages" ? "pages" : settings.spreadKind}
+                  text={mode === "pages"}
+                  segments={segments}
+                  selectedKey={selected}
+                  onSelectVerse={setSelected}
+                  onVisible={onVisible}
+                  onBackgroundTap={() => {}}
+                />
+              </div>
+              <div className="safe-bottom shrink-0 px-4">
+                <div className="flex h-12 items-center">
+                  <PageScrubber page={visible[0]} onCommit={(p) => pager.current?.goTo(p, false)} />
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+        <nav
+          aria-label="Commandes de lecture"
+          className="flex w-[calc(4.5rem+env(safe-area-inset-right))] shrink-0 flex-col items-center justify-between border-l border-line/70 pt-[calc(env(safe-area-inset-top)+0.5rem)] pr-[env(safe-area-inset-right)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
+        >
+          <div className="flex flex-col items-center gap-3">
+            {backLink}
+            {modeSwitch}
+            {displayButton}
+          </div>
+          <ReadingCounter pages={visible} onKhatmaDone={onKhatmaDone} compact />
+        </nav>
+        {sheets}
+      </div>
+    );
+  }
 
   if (mode === "lecture") {
     return (
@@ -237,11 +327,13 @@ function ModeButton({
   active,
   onClick,
   label,
+  tall,
   children,
 }: {
   active: boolean;
   onClick: () => void;
   label: string;
+  tall?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -253,7 +345,8 @@ function ModeButton({
       title={label}
       onClick={onClick}
       className={cn(
-        "flex h-9 w-11 items-center justify-center rounded-full transition-colors",
+        "flex items-center justify-center rounded-full transition-colors",
+        tall ? "h-11 w-10" : "h-9 w-11",
         active ? "bg-surface text-lapis shadow-[0_0_0_1px_var(--line)]" : "text-muted-foreground",
       )}
     >
@@ -290,7 +383,16 @@ function PageScrubber({ page, onCommit }: { page: number; onCommit: (p: number) 
 }
 
 /** Today's page count, with a ring filling up while the current page is being read. */
-function ReadingCounter({ pages, onKhatmaDone }: { pages: number[]; onKhatmaDone: () => void }) {
+function ReadingCounter({
+  pages,
+  onKhatmaDone,
+  compact,
+}: {
+  pages: number[];
+  onKhatmaDone: () => void;
+  /** Stacked ring and count, for the side strip. */
+  compact?: boolean;
+}) {
   const progress = useReadingTracker(pages, onKhatmaDone);
   const plan = todayPlan(useStore((st) => st));
   const done = plan.readToday >= plan.target && plan.target > 0;
@@ -300,13 +402,16 @@ function ReadingCounter({ pages, onKhatmaDone }: { pages: number[]; onKhatmaDone
     <Link
       href="/progres"
       className={cn(
-        "flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-3 pl-2 text-[13px] tabular-nums",
+        "flex shrink-0 items-center tabular-nums",
+        compact
+          ? "flex-col gap-1 rounded-2xl px-2 py-2.5 text-[12px]"
+          : "gap-2 rounded-full py-1.5 pr-3 pl-2 text-[13px]",
         done ? "bg-gold-soft text-foreground" : "bg-secondary text-muted-foreground",
       )}
       aria-label={`${plan.readToday} pages lues aujourd’hui sur ${plan.target}`}
       title="Une page compte comme lue après 15 secondes à l’écran"
     >
-      <svg viewBox="0 0 16 16" className="size-4 -rotate-90" aria-hidden>
+      <svg viewBox="0 0 16 16" className={cn("-rotate-90", compact ? "size-6" : "size-4")} aria-hidden>
         <circle cx="8" cy="8" r={r} fill="none" stroke="var(--line)" strokeWidth="2" />
         <circle
           cx="8"
@@ -322,7 +427,8 @@ function ReadingCounter({ pages, onKhatmaDone }: { pages: number[]; onKhatmaDone
         />
       </svg>
       <span key={plan.readToday} className="animate-in zoom-in-90 fade-in duration-300">
-        {plan.readToday}/{plan.target} pages
+        {plan.readToday}/{plan.target}
+        {compact ? null : " pages"}
       </span>
     </Link>
   );

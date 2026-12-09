@@ -1,13 +1,20 @@
 "use client";
 
 import { useEffect } from "react";
+import { useRail } from "@/lib/rail";
 import { useStore } from "@/lib/store";
 
 const COLORS = { velin: "#ece9e0", sepia: "#e8dcc4", nuit: "#121826" } as const;
 
-/** Keeps <html data-theme> and the browser chrome color in step with the setting. */
+/** Keeps <html data-theme>, <html data-rail> and the browser chrome color in step with the settings. */
 export function ThemeSync() {
   const theme = useStore((s) => s.settings.theme);
+  const rail = useRail();
+
+  useEffect(() => {
+    if (rail) document.documentElement.dataset.rail = "";
+    else delete document.documentElement.dataset.rail;
+  }, [rail]);
 
   useEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");

@@ -9,6 +9,8 @@ export type Theme = "auto" | "velin" | "sepia" | "nuit";
 export type ReadMode = "mushaf" | "pages" | "lecture";
 export type SpreadPref = "auto" | "single" | "double";
 export type SpreadKind = "pages" | "traduction";
+/** Where the app controls go: a bottom bar, or a strip on the right like iPhone Duo apps. */
+export type ControlsPref = "auto" | "bottom" | "side";
 
 export type Goal =
   { kind: "khatma"; days: number } | { kind: "daily"; pages: number } | { kind: "weekly"; pages: number };
@@ -25,6 +27,7 @@ export type State = {
     layers: { ar: boolean; tr: boolean; fr: boolean };
     spread: SpreadPref;
     spreadKind: SpreadKind;
+    controls: ControlsPref;
   };
   goal: Goal | null;
   last: { page: number; key?: string; at: number } | null;
@@ -50,6 +53,7 @@ export const defaultState = (): State => ({
     layers: { ar: true, tr: false, fr: true },
     spread: "auto",
     spreadKind: "pages",
+    controls: "auto",
   },
   goal: null,
   last: null,

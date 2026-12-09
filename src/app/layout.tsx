@@ -43,8 +43,8 @@ export const viewport: Viewport = {
   ],
 };
 
-// Applies the saved theme before first paint to avoid a flash.
-const themeScript = `(function(){try{var s=JSON.parse(localStorage.getItem('wird:v1')||'{}');var t=(s.settings&&s.settings.theme)||'auto';if(t==='auto'){t=matchMedia('(prefers-color-scheme: dark)').matches?'nuit':'velin'}document.documentElement.dataset.theme=t}catch(e){}})()`;
+// Applies the saved theme and control placement (see lib/rail.ts) before first paint to avoid a flash.
+const themeScript = `(function(){try{var s=JSON.parse(localStorage.getItem('wird:v1')||'{}');var t=(s.settings&&s.settings.theme)||'auto';if(t==='auto'){t=matchMedia('(prefers-color-scheme: dark)').matches?'nuit':'velin'}document.documentElement.dataset.theme=t;var c=(s.settings&&s.settings.controls)||'auto';if(c==='side'||(c==='auto'&&matchMedia('(pointer: coarse) and (min-aspect-ratio: 3/5) and (max-width: 559px), (pointer: coarse) and (min-aspect-ratio: 1/1) and (max-width: 1000px)').matches))document.documentElement.dataset.rail=''}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

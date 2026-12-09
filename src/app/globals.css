@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is([data-theme="nuit"] *));
+/* Controls in a strip on the right (iPhone Duo and other wide touch screens), see lib/rail.ts. */
+@custom-variant rail (&:where([data-rail] *));
 
 @font-face {
   font-family: "KFGQPC Hafs";
