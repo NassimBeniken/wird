@@ -220,6 +220,50 @@
   left: 0.6em;
 }
 
+/* Control strip on the right (see lib/rail.ts). It sits beside the system's safe area... */
+:root {
+  --rail-w: calc(4.5rem + env(safe-area-inset-right));
+  --rail-pr: env(safe-area-inset-right);
+  --rail-top: 0px;
+}
+/* ...except on iPhone Duo, where it fills the status strip, under the clock and the
+   Dynamic Island. iOS writes the clock in white there, hence the dark strip. */
+[data-duo] {
+  --rail-w: max(4.75rem, env(safe-area-inset-right));
+  --rail-pr: 0px;
+  --rail-top: 10rem;
+}
+[data-duo][data-rail] .rail-strip {
+  --background: #1b2130;
+  --foreground: #efe9dc;
+  --muted-foreground: #a9a497;
+  --lapis: #e2c37c;
+  --gold: #e2c37c;
+  --gold-soft: rgb(226 195 124 / 0.22);
+  --secondary: rgb(255 255 255 / 0.08);
+  --surface: rgb(255 255 255 / 0.16);
+  --line: rgb(255 255 255 / 0.1);
+  background: var(--background);
+  color: var(--foreground);
+}
+/* Duo without the strip (unfolded, upright): darken the status bar areas for the white clock. */
+[data-duo]:not([data-rail]) body::before,
+[data-duo]:not([data-rail]) body::after {
+  content: "";
+  position: fixed;
+  z-index: 100;
+  pointer-events: none;
+  background: #1b2130;
+}
+[data-duo]:not([data-rail]) body::before {
+  inset: 0 0 auto 0;
+  height: env(safe-area-inset-top);
+}
+[data-duo]:not([data-rail]) body::after {
+  inset: 0 0 0 auto;
+  width: env(safe-area-inset-right);
+}
+
 /* "There is more below" chevron on text pages. */
 @keyframes nudge {
   0%,

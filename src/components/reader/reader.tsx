@@ -235,7 +235,7 @@ function ReaderInner() {
         </div>
         <nav
           aria-label="Commandes de lecture"
-          className="flex w-[calc(4.5rem+env(safe-area-inset-right))] shrink-0 flex-col items-center justify-between border-l border-line/70 pt-[calc(env(safe-area-inset-top)+0.5rem)] pr-[env(safe-area-inset-right)] pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
+          className="rail-strip flex w-(--rail-w) shrink-0 flex-col items-center justify-between border-l border-line/70 pt-[calc(env(safe-area-inset-top)+0.5rem+var(--rail-top))] pr-(--rail-pr) pb-[calc(env(safe-area-inset-bottom)+0.75rem)]"
         >
           <div className="flex flex-col items-center gap-3">
             {backLink}

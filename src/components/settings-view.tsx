@@ -23,6 +23,7 @@ export function SettingsView() {
         <InstallHelp />
         <OfflineDownload />
         <DataSection />
+        <ScreenInfo />
         <section className="border-t border-line pt-6">
           <Link href="/a-propos" className="font-serif text-[1.2rem] text-lapis underline-offset-4 hover:underline">
             Sources, licences et code source
@@ -153,6 +154,46 @@ function DataSection() {
           }}
         />
       </div>
+    </section>
+  );
+}
+
+/** Screen measurements, to tune layouts for devices we cannot test (iPhone Duo, foldables). */
+function ScreenInfo() {
+  const [info, setInfo] = useState<string | null>(null);
+  const measure = () => {
+    const probe = document.createElement("div");
+    probe.style.cssText =
+      "position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    document.body.appendChild(probe);
+    const cs = getComputedStyle(probe);
+    const px = (v: string) => Math.round(parseFloat(v));
+    const root = document.documentElement.dataset;
+    const standalone = (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    setInfo(
+      [
+        `Fenêtre ${window.innerWidth} × ${window.innerHeight}, écran ${screen.width} × ${screen.height}`,
+        `Marges système : haut ${px(cs.paddingTop)}, droite ${px(cs.paddingRight)}, bas ${px(cs.paddingBottom)}, gauche ${px(cs.paddingLeft)}`,
+        `${standalone ? "App installée" : "Navigateur"}, mode Duo ${"duo" in root ? "oui" : "non"}, commandes ${"rail" in root ? "à droite" : "en bas"}`,
+      ].join("\n"),
+    );
+    probe.remove();
+  };
+  return (
+    <section className="border-t border-line pt-6" aria-labelledby="screen">
+      <h2 id="screen" className="font-serif text-[1.45rem]">
+        Écran
+      </h2>
+      <p className="mt-2 text-[15px] text-muted-foreground">
+        Mesures de ton écran, utiles pour adapter Wird à un appareil particulier.
+      </p>
+      {info ? (
+        <p className="mt-3 text-[14px] leading-relaxed whitespace-pre-line tabular-nums">{info}</p>
+      ) : (
+        <Button variant="outline" className="mt-3" onClick={measure}>
+          Afficher les mesures
+        </Button>
+      )}
     </section>
   );
 }
