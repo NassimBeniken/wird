@@ -49,7 +49,7 @@ function ProgressInner({ state }: { state: State }) {
         </div>
         <div className="mt-5 w-full sm:mt-0">
           <p className="font-serif text-[1.4rem]">
-            {read} pages sur {TOTAL_PAGES}
+            {read} page{read > 1 ? "s" : ""} sur {TOTAL_PAGES}
           </p>
           <p className="mt-1 text-[15px] text-muted-foreground">
             Khatma commencée le {started}
@@ -67,9 +67,9 @@ function ProgressInner({ state }: { state: State }) {
       </section>
 
       <dl className="mt-8 grid grid-cols-3 border-y border-line">
-        <Stat label="jours de suite" value={st.days} />
-        <Stat label="jours de lecture" value={t.activeDays} />
-        <Stat label="pages lues" value={t.pages} />
+        <Stat label={st.days > 1 ? "jours de suite" : "jour de suite"} value={st.days} />
+        <Stat label={t.activeDays > 1 ? "jours de lecture" : "jour de lecture"} value={t.activeDays} />
+        <Stat label={t.pages > 1 ? "pages lues" : "page lue"} value={t.pages} />
       </dl>
 
       <section className="mt-8" aria-labelledby="juz-grid">
@@ -113,7 +113,9 @@ function ProgressInner({ state }: { state: State }) {
           Objectif
         </h2>
         <p className="mt-1 mb-4 text-[15px] text-muted-foreground">
-          {state.goal ? `Aujourd’hui : ${plan.readToday} pages sur ${plan.target}.` : "Pas encore d’objectif."}
+          {state.goal
+            ? `Aujourd’hui : ${plan.readToday} page${plan.readToday > 1 ? "s" : ""} sur ${plan.target}.`
+            : "Pas encore d’objectif."}
         </p>
         <GoalEditor current={state.goal} />
       </section>

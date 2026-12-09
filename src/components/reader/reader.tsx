@@ -49,10 +49,7 @@ function ReaderInner() {
   const vp = useViewport();
   const segments = useSegments();
   const spread = wantsSpread(settings.spread, vp, segments);
-  const state = useStore((st) => st);
-  const plan = todayPlan(state);
-
-  useReadingTracker(visible, () => setKhatmaOpen(true));
+  const onKhatmaDone = useCallback(() => setKhatmaOpen(true), []);
 
   // Remember where we are, and keep the URL shareable.
   useEffect(() => {
@@ -78,7 +75,7 @@ function ReaderInner() {
     setSelected(null);
     setMode(m);
     updateSettings({ mode: m });
-    if (m === "mushaf") window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
   };
 
   const s = surahOfPage(position.page);
@@ -148,7 +145,7 @@ function ReaderInner() {
           onSelectVerse={setSelected}
           onPosition={onReadingPosition}
         />
-        <TodayPill plan={plan} />
+        <FloatingCounter pages={visible} onKhatmaDone={onKhatmaDone} />
         {sheets}
       </div>
     );
@@ -174,6 +171,7 @@ function ReaderInner() {
           onBackgroundTap={() => setChrome((c) => !c)}
         />
       </div>
+      {stacked && <FloatingCounter pages={visible} onKhatmaDone={onKhatmaDone} />}
       {stacked && (
         <div className="min-h-0 flex-1 border-t border-line" style={{ marginTop: segments.hinge }}>
           <PageTranslation pageNumber={visible[0]} selectedKey={selected} onSelectVerse={setSelected} />
@@ -188,7 +186,7 @@ function ReaderInner() {
         >
           <div className="mx-auto flex h-15 max-w-3xl items-center gap-4 px-5">
             <PageScrubber page={visible[0]} onCommit={(p) => pager.current?.goTo(p, false)} />
-            <TodayCount plan={plan} />
+            <ReadingCounter pages={visible} onKhatmaDone={onKhatmaDone} />
           </div>
         </footer>
       )}
@@ -253,27 +251,50 @@ function PageScrubber({ page, onCommit }: { page: number; onCommit: (p: number) 
   );
 }
 
-function TodayCount({ plan }: { plan: ReturnType<typeof todayPlan> }) {
+/** Today's page count, with a ring filling up while the current page is being read. */
+function ReadingCounter({ pages, onKhatmaDone }: { pages: number[]; onKhatmaDone: () => void }) {
+  const progress = useReadingTracker(pages, onKhatmaDone);
+  const plan = todayPlan(useStore((st) => st));
   const done = plan.readToday >= plan.target && plan.target > 0;
+  const r = 6;
+  const c = 2 * Math.PI * r;
   return (
     <Link
       href="/progres"
       className={cn(
-        "shrink-0 rounded-full px-3 py-1.5 text-[13px] tabular-nums",
+        "flex shrink-0 items-center gap-2 rounded-full py-1.5 pr-3 pl-2 text-[13px] tabular-nums",
         done ? "bg-gold-soft text-foreground" : "bg-secondary text-muted-foreground",
       )}
       aria-label={`${plan.readToday} pages lues aujourd’hui sur ${plan.target}`}
+      title="Une page compte comme lue après 15 secondes à l’écran"
     >
-      {plan.readToday}/{plan.target} pages
+      <svg viewBox="0 0 16 16" className="size-4 -rotate-90" aria-hidden>
+        <circle cx="8" cy="8" r={r} fill="none" stroke="var(--line)" strokeWidth="2" />
+        <circle
+          cx="8"
+          cy="8"
+          r={r}
+          fill="none"
+          stroke="var(--gold)"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - progress)}
+          className="transition-[stroke-dashoffset] duration-1000 ease-linear"
+        />
+      </svg>
+      <span key={plan.readToday} className="animate-in zoom-in-90 fade-in duration-300">
+        {plan.readToday}/{plan.target} pages
+      </span>
     </Link>
   );
 }
 
-function TodayPill({ plan }: { plan: ReturnType<typeof todayPlan> }) {
+function FloatingCounter(props: { pages: number[]; onKhatmaDone: () => void }) {
   return (
     <div className="safe-bottom pointer-events-none fixed inset-x-0 bottom-0 z-20 flex justify-center pb-4">
-      <div className="pointer-events-auto shadow-[0_6px_24px_-12px_rgb(0_0_0/0.35)]">
-        <TodayCount plan={plan} />
+      <div className="pointer-events-auto rounded-full shadow-[0_6px_24px_-12px_rgb(0_0_0/0.35)]">
+        <ReadingCounter {...props} />
       </div>
     </div>
   );

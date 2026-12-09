@@ -52,13 +52,13 @@ export const MushafPager = forwardRef<PagerHandle, Props>(function MushafPager(
     visibleRef.current = onVisible;
   });
 
+  // Scroll the pager itself. scrollIntoView would also pan the whole page on
+  // iOS Safari, which leaves fixed elements (the bottom bar) misplaced afterwards.
+  // In a right-to-left scroller, scrollLeft goes from 0 to negative values.
   const scrollToSlot = useCallback((slot: number, smooth: boolean) => {
-    const el = scroller.current?.children[slot] as HTMLElement | undefined;
-    el?.scrollIntoView({
-      inline: "start",
-      block: "nearest",
-      behavior: smooth ? "smooth" : "instant",
-    });
+    const el = scroller.current;
+    if (!el) return;
+    el.scrollTo({ left: -slot * el.clientWidth, behavior: smooth ? "smooth" : "instant" });
   }, []);
 
   // Jump to the requested page on mount and whenever the layout changes.

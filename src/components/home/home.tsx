@@ -73,7 +73,7 @@ function HomeInner({ state }: { state: State }) {
         <p className="mt-4 max-w-xs text-center text-[15px] text-muted-foreground">
           {read === 0
             ? "Chaque page lue dore un peu la rosace. Un segment par juz."
-            : `Khatma en cours : ${read} pages lues sur ${TOTAL_PAGES}.`}
+            : `Khatma en cours : ${read} page${read > 1 ? "s" : ""} lue${read > 1 ? "s" : ""} sur ${TOTAL_PAGES}.`}
         </p>
       </section>
 
