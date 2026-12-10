@@ -110,20 +110,10 @@ function ReaderInner() {
   useEffect(() => {
     if (!player.key) return;
     const page = pageOfVerse(player.key);
-    if (mode === "lecture") {
-      const box = readingScroller.current;
-      const [su, a] = player.key.split(":");
-      const el = document.getElementById(`v-${su}-${a}`);
-      if (!box || !el) return;
-      const r = el.getBoundingClientRect();
-      const b = box.getBoundingClientRect();
-      if (r.top < b.top + 8 || r.bottom > b.bottom - 96) {
-        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        box.scrollTo({ top: box.scrollTop + r.top - b.top - 24, behavior: reduce ? "auto" : "smooth" });
-      }
-    } else if (!visibleRef.current.includes(page)) {
-      pager.current?.goTo(page);
-    }
+    if (mode !== "lecture" && !visibleRef.current.includes(page)) pager.current?.goTo(page);
+    // Then scroll the text so the verse being recited stays in view. After a
+    // page turn the verse is still sliding in: retry until it is on screen.
+    return followVerse(player.key);
   }, [player.key, mode]);
 
   const toggleAudio = () => {
@@ -527,4 +517,46 @@ function FloatingCounter({ pages, player }: { pages: number[]; player?: boolean 
       </div>
     </div>
   );
+}
+
+/**
+ * Keeps a verse of the text views (pages en texte, lecture continue, the
+ * translation beside the mushaf) in view: scrolls its scroller so the verse
+ * sits near the top when it is hidden or low on the screen.
+ * Returns a cleanup that cancels pending retries.
+ */
+function followVerse(key: string): () => void {
+  const [s, a] = key.split(":");
+  let tries = 0;
+  let timer = 0;
+  const attempt = () => {
+    const el = [...document.querySelectorAll<HTMLElement>(`[id="v-${s}-${a}"]`)].find((e) => {
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && r.left >= -2 && r.right <= window.innerWidth + 2;
+    });
+    if (!el) {
+      if (++tries < 12) timer = window.setTimeout(attempt, 150);
+      return;
+    }
+    const box = scrollParent(el);
+    if (!box) return;
+    const r = el.getBoundingClientRect();
+    const b = box.getBoundingClientRect();
+    // Leave room at the bottom for the player, the counter and the "Encore" button.
+    const comfortable = r.top >= b.top + 4 && r.bottom <= b.bottom - Math.min(140, b.height * 0.25);
+    if (comfortable) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const offset = r.height > b.height * 0.6 ? 12 : b.height * 0.12;
+    box.scrollTo({ top: box.scrollTop + r.top - b.top - offset, behavior: reduce ? "auto" : "smooth" });
+  };
+  timer = window.setTimeout(attempt, 60);
+  return () => window.clearTimeout(timer);
+}
+
+function scrollParent(el: HTMLElement): HTMLElement | null {
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    const o = getComputedStyle(n).overflowY;
+    if ((o === "auto" || o === "scroll") && n.scrollHeight > n.clientHeight) return n;
+  }
+  return null;
 }
