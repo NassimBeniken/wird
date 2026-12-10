@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addDays } from "./dates";
-import { completedJuzWith, nextUnread, streak, todayPlan } from "./progress";
+import { completedJuzWith, nextUnread, streak, todayPlan, todayWird } from "./progress";
 import { juzPages } from "./quran";
 import { defaultState, type State } from "./store";
 
@@ -69,4 +69,25 @@ test("next unread page and juz completion", () => {
   const [a, b] = juzPages(1);
   s.khatma.read = Array.from({ length: b - a + 1 }, (_, i) => a + i);
   assert.equal(completedJuzWith(s, b), 1);
+});
+
+test("today's wird starts at the cursor and stays put once reading starts", () => {
+  const s = defaultState();
+  s.goal = { kind: "daily", pages: 5 };
+  s.cursor = 57;
+  assert.deepEqual([todayWird(s, TODAY).from, todayWird(s, TODAY).to], [57, 61]);
+  s.wirdDay = { day: TODAY, from: 57 };
+  s.cursor = 59;
+  s.log[TODAY] = [57, 58];
+  const w = todayWird(s, TODAY);
+  assert.deepEqual([w.from, w.to, w.readToday, w.done], [57, 61, 2, false]);
+  s.wirdDay = { day: addDays(TODAY, -1), from: 52 };
+  assert.equal(todayWird(s, TODAY).from, 59);
+});
+
+test("the wird never runs past the last page", () => {
+  const s = defaultState();
+  s.goal = { kind: "daily", pages: 10 };
+  s.cursor = 600;
+  assert.equal(todayWird(s, TODAY).to, 604);
 });

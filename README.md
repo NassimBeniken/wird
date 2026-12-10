@@ -12,7 +12,7 @@
 - **Hors ligne** : application installable (PWA), le Coran entier peut être téléchargé (environ 7 Mo).
 - **Sans compte** : la progression reste sur l'appareil (export et import en JSON).
 
-Une page compte comme lue quand elle reste quelques secondes à l'écran, sans rien afficher : ça évite seulement de compter les pages qu'on fait défiler. Le réglage « Comptage des pages » (menu « T ») propose aussi un minuteur visible de 15 secondes par page (`secondsOnPage` dans `src/lib/progress.ts`).
+Une page compte comme lue quand on la tourne pour passer à la suivante (ou qu'on fait défiler jusqu'à la suivante en lecture continue), comme dans un livre. Sauter ailleurs, revenir en arrière ou feuilleter en vitesse ne compte pas (`usePageTurns` dans `src/lib/use-reading-tracker.ts`). Le wird du jour part de la prochaine page de la khatma, et « Reprendre » y ramène toujours.
 
 ## Lancer le projet
 

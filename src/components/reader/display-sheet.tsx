@@ -4,6 +4,7 @@ import { LayerChip, Segmented } from "@/components/segmented";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
+import { changeReciter, RECITERS } from "@/lib/audio";
 import { updateSettings, useStore, type ControlsPref, type SpreadKind, type SpreadPref, type Theme } from "@/lib/store";
 
 export function DisplaySheet({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
@@ -59,6 +60,34 @@ export function DisplaySettings({ className }: { className?: string }) {
         />
       </Field>
 
+      <Field
+        label="Récitateur"
+        hint="Le bouton casque du lecteur récite à partir de la page affichée, ou du verset touché."
+      >
+        <div role="radiogroup" aria-label="Récitateur" className="grid grid-cols-2 gap-2">
+          {RECITERS.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              role="radio"
+              aria-checked={settings.reciter === r.id}
+              onClick={() => {
+                updateSettings({ reciter: r.id });
+                changeReciter(r.id);
+              }}
+              className={cn(
+                "min-h-10 rounded-xl border px-3 py-2 text-left text-[14px] leading-tight transition-colors duration-150",
+                settings.reciter === r.id
+                  ? "border-lapis bg-lapis-soft text-lapis"
+                  : "border-line text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {r.name}
+            </button>
+          ))}
+        </div>
+      </Field>
+
       <Field label="Thème">
         <Segmented<Theme>
           label="Thème"
@@ -85,25 +114,6 @@ export function DisplaySettings({ className }: { className?: string }) {
             { value: "auto", label: "Auto" },
             { value: "bottom", label: "En bas" },
             { value: "side", label: "À droite" },
-          ]}
-        />
-      </Field>
-
-      <Field
-        label="Comptage des pages"
-        hint={
-          settings.pageTimer
-            ? "Une page compte comme lue après 15 secondes à l’écran. Le cercle du compteur se remplit pendant ce temps."
-            : "Une page compte comme lue après quelques secondes à l’écran, sans rien afficher. Le cercle du compteur montre l’objectif du jour."
-        }
-      >
-        <Segmented<"off" | "on">
-          label="Comptage des pages"
-          value={settings.pageTimer ? "on" : "off"}
-          onChange={(v) => updateSettings({ pageTimer: v === "on" })}
-          options={[
-            { value: "off", label: "Discret" },
-            { value: "on", label: "Avec minuteur" },
           ]}
         />
       </Field>

@@ -93,3 +93,32 @@ self.addEventListener("message", (event) => {
     })(),
   );
 });
+
+// Daily reminder sent by the server (see src/lib/server/reminders.ts).
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {}
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Wird", {
+      body: data.body || "Ton wird du jour t’attend.",
+      icon: "/pwa/192",
+      badge: "/pwa/192",
+      tag: "wird-reminder",
+      data: { url: data.url || "/" },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = event.notification.data?.url || "/";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+      const open = wins.find((w) => new URL(w.url).origin === self.location.origin);
+      if (open) return open.focus().then((w) => w.navigate(url));
+      return self.clients.openWindow(url);
+    }),
+  );
+});

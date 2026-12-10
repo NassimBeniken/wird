@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { PageTitle } from "@/components/app-shell";
 import { Segmented } from "@/components/segmented";
 import { juzProgress } from "@/lib/progress";
 import { juzList, parseKey, parseVerseQuery, placeLabel, searchSurahs, surah, toArabicNumber } from "@/lib/quran";
 import { useHydrated, useStore } from "@/lib/store";
+import { highlight, queryWords, searchVerses, type Hit } from "@/lib/search";
 
 export function SurahIndex() {
   const [tab, setTab] = useState<"sourates" | "juz">("sourates");
@@ -37,18 +38,18 @@ export function SurahIndex() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Nom, numéro ou verset (2:255)"
+              placeholder="Sourate, verset (2:255) ou mot (patience)"
               className="h-full flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted-foreground"
               inputMode="search"
               enterKeyHint="search"
-              aria-label="Chercher une sourate ou un verset"
+              aria-label="Chercher une sourate, un verset ou un mot dans la traduction"
             />
           </label>
         )}
       </div>
 
       {tab === "sourates" ? (
-        <ul className="px-2 pb-6">
+        <ul className="px-2">
           {verseKey && (
             <li>
               <Link
@@ -95,12 +96,10 @@ export function SurahIndex() {
               </Link>
             </li>
           ))}
-          {results.length === 0 && !verseKey && (
-            <li className="px-5 py-10 text-center text-muted-foreground">
-              Aucune sourate ne correspond. Essaie un numéro (36), un nom (Yasin) ou un verset (2:255).
-            </li>
-          )}
         </ul>
+      ) : null}
+      {tab === "sourates" ? (
+        <VerseResults query={query} surahCount={verseKey ? 1 : results.length} />
       ) : (
         <ul className="px-2 pb-6">
           {juzList.map((z, i) => {
@@ -134,5 +133,75 @@ export function SurahIndex() {
         </ul>
       )}
     </main>
+  );
+}
+
+/** Verses whose French translation contains the words typed, under the surahs. */
+function VerseResults({ query, surahCount }: { query: string; surahCount: number }) {
+  const deferred = useDeferredValue(query.trim());
+  const words = useMemo(() => queryWords(deferred), [deferred]);
+  const active = words.some((w) => w.length > 2) && !/^\d/.test(deferred);
+  const [state, setState] = useState<{ q: string; hits: Hit[]; total: number; error?: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!active) return;
+    let alive = true;
+    searchVerses(deferred)
+      .then((r) => alive && setState({ q: deferred, ...r }))
+      .catch(() => alive && setState({ q: deferred, hits: [], total: 0, error: true }));
+    return () => {
+      alive = false;
+    };
+  }, [deferred, active]);
+
+  if (!active) {
+    return surahCount === 0 ? (
+      <p className="px-5 py-10 text-center text-muted-foreground">
+        Aucune sourate ne correspond. Essaie un numéro (36), un nom (Yasin), un verset (2:255) ou un mot (miséricorde).
+      </p>
+    ) : (
+      <div className="h-6" />
+    );
+  }
+  const ready = state?.q === deferred;
+  return (
+    <section className="px-2 pt-3 pb-6" aria-labelledby="verse-results" aria-busy={!ready}>
+      <h2 id="verse-results" className="mx-3 border-t border-line pt-4 pb-2 text-[14px] text-muted-foreground">
+        {!ready
+          ? "Recherche dans la traduction…"
+          : state.error
+            ? "La recherche dans la traduction n’est pas disponible hors ligne."
+            : state.total === 0
+              ? `Aucun verset ne contient « ${deferred} ».`
+              : `${state.total} verset${state.total > 1 ? "s" : ""} dans la traduction${state.total > state.hits.length ? `, les ${state.hits.length} plus proches` : ""}`}
+      </h2>
+      {ready && state.hits.length > 0 && (
+        <ul>
+          {state.hits.map((h) => (
+            <li key={h.key}>
+              <Link
+                href={`/lire?v=${h.key}&m=lecture`}
+                className="block rounded-xl px-3 py-3 transition-colors hover:bg-foreground/[0.03]"
+              >
+                <span className="block text-[13px] text-muted-foreground tabular-nums">
+                  {surah(parseKey(h.key)[0]).tr}, {h.key}
+                </span>
+                <span className="mt-1 line-clamp-4 block font-serif text-[16.5px] leading-[1.55]">
+                  {highlight(h.fr, words).map((part, i) =>
+                    part.hit ? (
+                      <mark key={i} className="rounded-[3px] bg-gold-soft px-0.5 text-foreground">
+                        {part.text}
+                      </mark>
+                    ) : (
+                      <span key={i}>{part.text}</span>
+                    ),
+                  )}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

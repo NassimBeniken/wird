@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BookOpenText, ChevronLeft, FileText, Rows3, Type } from "lucide-react";
+import { BookOpenText, ChevronLeft, FileText, Headphones, Rows3, Type } from "lucide-react";
 import { KhatmaDialog } from "@/components/khatma-dialog";
 import { MushafPager, type PagerHandle } from "@/components/mushaf/mushaf-pager";
 import { PageText } from "@/components/mushaf/page-text";
@@ -12,12 +12,14 @@ import { Slider } from "@/components/ui/slider";
 import { DisplaySheet } from "./display-sheet";
 import { VerseSheet } from "./verse-sheet";
 import { useSegments, useViewport, wantsSpread } from "@/lib/hooks";
-import { todayPlan } from "@/lib/progress";
-import { juzOfPage, pageOfVerse, parseVerseQuery, surahOfPage, TOTAL_PAGES } from "@/lib/quran";
-import { secondsOnPage } from "@/lib/progress";
+import { todayWird } from "@/lib/progress";
+import { juzOfPage, pageIfLoaded, pageOfVerse, parseVerseQuery, surahOfPage, TOTAL_PAGES } from "@/lib/quran";
 import { useRail } from "@/lib/rail";
 import { getState, setLast, updateSettings, useHydrated, useStore, type ReadMode } from "@/lib/store";
-import { useReadingTracker } from "@/lib/use-reading-tracker";
+import { usePageTurns } from "@/lib/use-reading-tracker";
+import { WirdDoneDialog } from "@/components/wird-done-dialog";
+import { MiniPlayer } from "./mini-player";
+import { pause, play, resume, stop, usePlayer } from "@/lib/audio";
 import { cn } from "@/lib/utils";
 
 export function Reader() {
@@ -55,28 +57,15 @@ function ReaderInner() {
   const segments = useSegments();
   // Text pages are read one at a time, unless a hinge splits the screen in two.
   const spread = mode === "pages" ? segments.kind === "side-by-side" : wantsSpread(settings.spread, vp, segments);
+  const [wirdOpen, setWirdOpen] = useState(false);
   const onKhatmaDone = useCallback(() => setKhatmaOpen(true), []);
+  const onWirdDone = useCallback(() => setWirdOpen(true), []);
+  usePageTurns(visible, { onKhatmaDone, onWirdDone });
 
-  // "Reprendre la lecture" goes back to the last page really read: one that stayed
-  // on screen as long as it takes to count as read. Flipping through pages or
-  // checking a verse elsewhere does not lose the place.
-  const positionRef = useRef(position);
-  const settledPage = useRef<number | null>(null);
+  // Where the reader was: reopening the reader without a page lands here.
+  // "Reprendre" on the home screen follows the khatma cursor instead.
   useEffect(() => {
-    positionRef.current = position;
-  });
-  const settleSeconds = secondsOnPage(settings.pageTimer);
-  useEffect(() => {
-    const id = window.setTimeout(() => {
-      const p = positionRef.current;
-      settledPage.current = p.page;
-      setLast(p.page, p.key ?? undefined);
-    }, settleSeconds * 1000);
-    return () => window.clearTimeout(id);
-  }, [position.page, settleSeconds]);
-  // Within a page already settled, follow the verse (continuous reading).
-  useEffect(() => {
-    if (settledPage.current === position.page) setLast(position.page, position.key ?? undefined);
+    setLast(position.page, position.key ?? undefined);
   }, [position.page, position.key]);
 
   // Keep the URL shareable.
@@ -107,6 +96,41 @@ function ReaderInner() {
   const s = surahOfPage(position.page);
   const juz = juzOfPage(position.page);
   const stacked = mode === "mushaf" && segments.kind === "stacked";
+
+  // Recitation: the verse being recited is highlighted and the page follows it.
+  const player = usePlayer();
+  const recited = player.key && !player.basmala ? player.key : null;
+  const highlighted = selected ?? recited;
+  const listening = player.key !== null;
+  useEffect(() => () => stop(), []);
+  const visibleRef = useRef(visible);
+  useEffect(() => {
+    visibleRef.current = visible;
+  });
+  useEffect(() => {
+    if (!player.key) return;
+    const page = pageOfVerse(player.key);
+    if (mode === "lecture") {
+      const box = readingScroller.current;
+      const [su, a] = player.key.split(":");
+      const el = document.getElementById(`v-${su}-${a}`);
+      if (!box || !el) return;
+      const r = el.getBoundingClientRect();
+      const b = box.getBoundingClientRect();
+      if (r.top < b.top + 8 || r.bottom > b.bottom - 96) {
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        box.scrollTo({ top: box.scrollTop + r.top - b.top - 24, behavior: reduce ? "auto" : "smooth" });
+      }
+    } else if (!visibleRef.current.includes(page)) {
+      pager.current?.goTo(page);
+    }
+  }, [player.key, mode]);
+
+  const toggleAudio = () => {
+    if (player.key) return player.playing ? pause() : resume();
+    const from = selected ?? pageIfLoaded(visible[0])?.first;
+    if (from) play(from, settings.reciter);
+  };
   const rail = useRail() && !stacked;
 
   const modeSwitch = (
@@ -142,6 +166,21 @@ function ReaderInner() {
     </Link>
   );
 
+  const audioButton = (
+    <button
+      type="button"
+      onClick={toggleAudio}
+      className={cn(
+        "flex size-11 items-center justify-center rounded-full hover:text-foreground",
+        listening ? "text-lapis" : "text-muted-foreground",
+      )}
+      aria-label={player.playing ? "Mettre la récitation en pause" : "Écouter la récitation"}
+      aria-pressed={player.playing}
+    >
+      <Headphones className="size-5" />
+    </button>
+  );
+
   const displayButton = (
     <button
       type="button"
@@ -170,6 +209,7 @@ function ReaderInner() {
           </p>
         </div>
         {modeSwitch}
+        {audioButton}
         {displayButton}
       </div>
     </header>
@@ -180,6 +220,7 @@ function ReaderInner() {
       <DisplaySheet open={displayOpen} onOpenChange={setDisplayOpen} />
       <VerseSheet verseKey={selected} onClose={() => setSelected(null)} />
       <KhatmaDialog open={khatmaOpen} onOpenChange={setKhatmaOpen} />
+      <WirdDoneDialog open={wirdOpen} onOpenChange={setWirdOpen} />
     </>
   );
 
@@ -198,18 +239,25 @@ function ReaderInner() {
             </div>
           </header>
           {mode === "lecture" ? (
-            <div ref={readingScroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              <ReadingView
-                scroller={readingScroller}
-                startPage={position.page}
-                startKey={position.key}
-                layers={settings.layers}
-                arabicScale={settings.arabicScale}
-                selectedKey={selected}
-                onSelectVerse={setSelected}
-                onPosition={onReadingPosition}
-              />
-            </div>
+            <>
+              <div ref={readingScroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                <ReadingView
+                  scroller={readingScroller}
+                  startPage={position.page}
+                  startKey={position.key}
+                  layers={settings.layers}
+                  arabicScale={settings.arabicScale}
+                  selectedKey={highlighted}
+                  onSelectVerse={setSelected}
+                  onPosition={onReadingPosition}
+                />
+              </div>
+              {listening && (
+                <div className="safe-bottom shrink-0 px-3 pt-2">
+                  <MiniPlayer />
+                </div>
+              )}
+            </>
           ) : (
             <>
               <div className="min-h-0 flex-1 pt-1">
@@ -220,12 +268,17 @@ function ReaderInner() {
                   spreadKind={mode === "pages" ? "pages" : settings.spreadKind}
                   text={mode === "pages"}
                   segments={segments}
-                  selectedKey={selected}
+                  selectedKey={highlighted}
                   onSelectVerse={setSelected}
                   onVisible={onVisible}
                   onBackgroundTap={() => {}}
                 />
               </div>
+              {listening && (
+                <div className="shrink-0 px-3 pb-1">
+                  <MiniPlayer />
+                </div>
+              )}
               <div className="safe-bottom shrink-0 px-4">
                 <div className="flex h-12 items-center">
                   <PageScrubber page={visible[0]} onCommit={(p) => pager.current?.goTo(p, false)} />
@@ -241,9 +294,10 @@ function ReaderInner() {
           <div className="flex flex-col items-center gap-3">
             {backLink}
             {modeSwitch}
+            {audioButton}
             {displayButton}
           </div>
-          <ReadingCounter pages={visible} onKhatmaDone={onKhatmaDone} compact />
+          <WirdCounter pages={visible} compact />
         </nav>
         {sheets}
       </div>
@@ -262,12 +316,12 @@ function ReaderInner() {
             startKey={position.key}
             layers={settings.layers}
             arabicScale={settings.arabicScale}
-            selectedKey={selected}
+            selectedKey={highlighted}
             onSelectVerse={setSelected}
             onPosition={onReadingPosition}
           />
         </div>
-        <FloatingCounter pages={visible} onKhatmaDone={onKhatmaDone} />
+        <FloatingCounter pages={visible} player={listening} />
         {sheets}
       </div>
     );
@@ -277,7 +331,12 @@ function ReaderInner() {
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-background">
       {topBar}
       <div
-        className="min-h-0 flex-1 pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-[calc(env(safe-area-inset-bottom)+3.75rem)] transition-[padding] duration-200 data-[immersive]:pt-[calc(env(safe-area-inset-top)+0.25rem)] data-[immersive]:pb-[env(safe-area-inset-bottom)]"
+        className={cn(
+          "min-h-0 flex-1 pt-[calc(env(safe-area-inset-top)+3.5rem)] transition-[padding] duration-200 data-[immersive]:pt-[calc(env(safe-area-inset-top)+0.25rem)]",
+          listening
+            ? "pb-[calc(env(safe-area-inset-bottom)+7.25rem)]"
+            : "pb-[calc(env(safe-area-inset-bottom)+3.75rem)] data-[immersive]:pb-[env(safe-area-inset-bottom)]",
+        )}
         data-immersive={!chrome || undefined}
         style={stacked ? { flex: "none", height: segments.top } : undefined}
       >
@@ -288,19 +347,19 @@ function ReaderInner() {
           spreadKind={mode === "pages" ? "pages" : settings.spreadKind}
           text={mode === "pages"}
           segments={segments}
-          selectedKey={selected}
+          selectedKey={highlighted}
           onSelectVerse={setSelected}
           onVisible={onVisible}
           onBackgroundTap={() => setChrome((c) => !c)}
         />
       </div>
-      {stacked && <FloatingCounter pages={visible} onKhatmaDone={onKhatmaDone} />}
+      {stacked && <FloatingCounter pages={visible} />}
       {stacked && (
         <div className="min-h-0 flex-1 border-t border-line" style={{ marginTop: segments.hinge }}>
           <PageText
             pageNumber={visible[0]}
             variant="side"
-            selectedKey={selected}
+            selectedKey={highlighted}
             onSelectVerse={setSelected}
             onNextPage={(p) => pager.current?.goTo(p)}
           />
@@ -310,12 +369,17 @@ function ReaderInner() {
         <footer
           className={cn(
             "safe-bottom absolute inset-x-0 bottom-0 z-30 bg-background/92 backdrop-blur-md transition-[opacity,transform] duration-200",
-            !chrome && "pointer-events-none translate-y-2 opacity-0",
+            !chrome && !listening && "pointer-events-none translate-y-2 opacity-0",
           )}
         >
+          {listening && (
+            <div className="mx-auto max-w-md px-3 pt-2">
+              <MiniPlayer />
+            </div>
+          )}
           <div className="mx-auto flex h-15 max-w-3xl items-center gap-4 px-5">
             <PageScrubber page={visible[0]} onCommit={(p) => pager.current?.goTo(p, false)} />
-            <ReadingCounter pages={visible} onKhatmaDone={onKhatmaDone} />
+            <WirdCounter pages={visible} />
           </div>
         </footer>
       )}
@@ -384,70 +448,82 @@ function PageScrubber({ page, onCommit }: { page: number; onCommit: (p: number) 
 }
 
 /**
- * Today's page count. The ring shows today's goal, or, with the page timer
- * setting on, fills up while the page on screen is being counted.
+ * Today's wird: one dot per page, filled as pages are turned. The dot of the
+ * page on screen is ringed; on the last page of the wird the counter says so,
+ * since that page counts once it is turned.
  */
-function ReadingCounter({
-  pages,
-  onKhatmaDone,
-  compact,
-}: {
-  pages: number[];
-  onKhatmaDone: () => void;
-  /** Stacked ring and count, for the side strip. */
-  compact?: boolean;
-}) {
-  const pageTimer = useStore((st) => st.settings.pageTimer);
-  const pageProgress = useReadingTracker(pages, secondsOnPage(pageTimer), onKhatmaDone);
-  const plan = todayPlan(useStore((st) => st));
-  const done = plan.readToday >= plan.target && plan.target > 0;
-  const goalProgress = plan.target > 0 ? Math.min(1, plan.readToday / plan.target) : 0;
-  const progress = pageTimer ? pageProgress : goalProgress;
-  const r = 6;
-  const c = 2 * Math.PI * r;
+function WirdCounter({ pages, compact }: { pages: number[]; compact?: boolean }) {
+  const wird = todayWird(useStore((st) => st));
+  const onLast = !wird.done && wird.readToday === wird.target - 1 && pages.includes(wird.to);
+  const dots = wird.target <= 10;
+  const label = wird.done
+    ? `Wird du jour accompli, ${wird.readToday} pages`
+    : `${wird.readToday} pages lues sur ${wird.target}${onLast ? ", dernière page du wird" : ""}`;
   return (
     <Link
       href="/progres"
+      aria-label={label}
       className={cn(
-        "flex shrink-0 items-center tabular-nums",
+        "flex shrink-0 items-center tabular-nums transition-colors",
         compact
-          ? "flex-col gap-1 rounded-2xl px-2 py-2.5 text-[12px]"
-          : "gap-2 rounded-full py-1.5 pr-3 pl-2 text-[13px]",
-        done ? "bg-gold-soft text-foreground" : "bg-secondary text-muted-foreground",
+          ? "flex-col gap-1.5 rounded-2xl px-2 py-2.5 text-[12px]"
+          : "h-9 gap-2.5 rounded-full pr-3.5 pl-3 text-[13px]",
+        wird.done ? "bg-gold-soft text-foreground" : "bg-secondary text-muted-foreground",
       )}
-      aria-label={`${plan.readToday} pages lues aujourd’hui sur ${plan.target}`}
     >
-      <svg viewBox="0 0 16 16" className={cn("-rotate-90", compact ? "size-6" : "size-4")} aria-hidden>
-        <circle cx="8" cy="8" r={r} fill="none" stroke="var(--line)" strokeWidth="2" />
-        <circle
-          cx="8"
-          cy="8"
-          r={r}
-          fill="none"
-          stroke="var(--gold)"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - progress)}
-          className={cn(
-            "transition-[stroke-dashoffset] motion-reduce:transition-none",
-            pageTimer ? "duration-1000 ease-linear" : "duration-500 ease-out",
-          )}
-        />
-      </svg>
-      <span key={plan.readToday} className="animate-in zoom-in-90 fade-in duration-300">
-        {plan.readToday}/{plan.target}
-        {compact ? null : " pages"}
+      {dots ? (
+        <span className={cn("flex items-center gap-1", compact && "flex-col")} aria-hidden>
+          {Array.from({ length: wird.target }, (_, i) => (
+            <span
+              key={i}
+              className={cn(
+                "size-[7px] rounded-full transition-colors duration-300",
+                i < wird.readToday ? "bg-gold" : "bg-line",
+                i === wird.readToday && !wird.done && "bg-transparent ring-[1.5px] ring-gold",
+              )}
+            />
+          ))}
+        </span>
+      ) : (
+        <span
+          className={cn("overflow-hidden rounded-full bg-line", compact ? "h-10 w-[5px]" : "h-[5px] w-12")}
+          aria-hidden
+        >
+          <span
+            className="block rounded-full bg-gold transition-[width,height] duration-500"
+            style={
+              compact
+                ? { height: `${Math.min(1, wird.readToday / wird.target) * 100}%`, width: "100%" }
+                : { width: `${Math.min(1, wird.readToday / wird.target) * 100}%`, height: "100%" }
+            }
+          />
+        </span>
+      )}
+      <span key={`${wird.readToday}-${onLast}`} className="animate-in fade-in duration-300">
+        {wird.done
+          ? compact
+            ? "✓"
+            : "Accompli"
+          : onLast
+            ? compact
+              ? "fin"
+              : "Dernière page"
+            : `${wird.readToday}/${wird.target}`}
       </span>
     </Link>
   );
 }
 
-function FloatingCounter(props: { pages: number[]; onKhatmaDone: () => void }) {
+function FloatingCounter({ pages, player }: { pages: number[]; player?: boolean }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+    <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2 px-3 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+      {player && (
+        <div className="pointer-events-auto w-full max-w-md">
+          <MiniPlayer />
+        </div>
+      )}
       <div className="pointer-events-auto rounded-full shadow-[0_6px_24px_-12px_rgb(0_0_0/0.35)]">
-        <ReadingCounter {...props} />
+        <WirdCounter pages={pages} />
       </div>
     </div>
   );

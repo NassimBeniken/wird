@@ -28,11 +28,20 @@ export type State = {
     spread: SpreadPref;
     spreadKind: SpreadKind;
     controls: ControlsPref;
-    /** Show a ring filling up while each page is being counted (15 s instead of a silent 5 s). */
-    pageTimer: boolean;
+    /** Recitation voice, an id from RECITERS. */
+    reciter: string;
   };
   goal: Goal | null;
+  /** Where the reader was last opened (any page, even one only looked at). */
   last: { page: number; key?: string; at: number } | null;
+  /** Next page to read in the khatma: moves on only when that page is read. */
+  cursor: number;
+  /** First page of today's wird, fixed once the first page of the day is read. */
+  wirdDay: { day: string; from: number } | null;
+  /** Average seconds spent per page, for the time estimates. */
+  pace: number;
+  /** Daily reminder, when the phone is subscribed to notifications. */
+  reminder: { time: string } | null;
   bookmarks: Bookmark[];
   /** Pages read per local day. */
   log: Record<string, number[]>;
@@ -45,6 +54,8 @@ export type State = {
 };
 
 const KEY = "wird:v1";
+/** Seconds per page before Wird knows the reader's own pace. */
+export const DEFAULT_PACE = 120;
 
 export const defaultState = (): State => ({
   v: 1,
@@ -56,10 +67,14 @@ export const defaultState = (): State => ({
     spread: "auto",
     spreadKind: "pages",
     controls: "auto",
-    pageTimer: false,
+    reciter: "alafasy",
   },
   goal: null,
   last: null,
+  cursor: 1,
+  wirdDay: null,
+  pace: DEFAULT_PACE,
+  reminder: null,
   bookmarks: [],
   log: {},
   khatma: { start: dayKey(), read: [], completed: [] },
@@ -88,6 +103,8 @@ function load(): State {
         },
         khatma: { ...base.khatma, ...parsed.khatma },
       };
+      // Saved before the khatma cursor existed: start from where reading stopped.
+      if (typeof parsed.cursor !== "number") state.cursor = parsed.last?.page ?? firstUnread(state.khatma.read);
     } else {
       state = defaultState();
     }
@@ -95,6 +112,12 @@ function load(): State {
     state = defaultState();
   }
   return state;
+}
+
+function firstUnread(read: number[]): number {
+  const set = new Set(read);
+  for (let p = 1; p <= TOTAL_PAGES; p++) if (!set.has(p)) return p;
+  return 1;
 }
 
 function persist() {
@@ -173,23 +196,36 @@ export function toggleBookmark(key: string, page: number) {
   });
 }
 
+export type PageResult = {
+  firstToday: boolean;
+  khatmaDone: boolean;
+  newInKhatma: boolean;
+  /** The page was the next one of the khatma, so the cursor moved on. */
+  onCursor: boolean;
+};
+
 /**
- * Records a page as read today. Returns what happened so the UI can celebrate
- * milestones; returns null when the page had already been counted today.
+ * Records a page as read today, after the reader turned past it.
+ * Moves the khatma cursor on when that page was the next one to read, and
+ * fixes where today's wird starts. Returns null when nothing changed.
  */
-export function markPageRead(page: number): { firstToday: boolean; khatmaDone: boolean; newInKhatma: boolean } | null {
+export function markPageRead(page: number): PageResult | null {
   const today = dayKey();
   const s = getState();
   const todayPages = s.log[today] ?? [];
   const alreadyToday = todayPages.includes(page);
   const inKhatma = s.khatma.read.includes(page);
-  if (alreadyToday && inKhatma) return null;
+  const onCursor = page === s.cursor;
+  if (alreadyToday && inKhatma && !onCursor) return null;
 
   const read = inKhatma ? s.khatma.read : [...s.khatma.read, page].sort((a, b) => a - b);
   const khatmaDone = read.length >= TOTAL_PAGES;
+  const nextCursor = khatmaDone ? 1 : onCursor ? (page % TOTAL_PAGES) + 1 : s.cursor;
   setState((prev) => ({
     ...prev,
     log: alreadyToday ? prev.log : { ...prev.log, [today]: [...todayPages, page] },
+    wirdDay: prev.wirdDay?.day === today ? prev.wirdDay : { day: today, from: prev.cursor },
+    cursor: nextCursor,
     khatma: khatmaDone
       ? {
           start: today,
@@ -198,11 +234,26 @@ export function markPageRead(page: number): { firstToday: boolean; khatmaDone: b
         }
       : { ...prev.khatma, read },
   }));
-  return { firstToday: !alreadyToday && todayPages.length === 0, khatmaDone, newInKhatma: !inKhatma };
+  return { firstToday: !alreadyToday && todayPages.length === 0, khatmaDone, newInKhatma: !inKhatma, onCursor };
+}
+
+/** Continue the khatma from another page ("Reprendre ici"). */
+export function setCursor(page: number) {
+  setState((s) => ({ ...s, cursor: Math.min(Math.max(1, page), TOTAL_PAGES) }));
+}
+
+/** Learns the reader's pace from the time spent on a page (moving average). */
+export function recordPace(secondsPerPage: number) {
+  const sample = Math.min(Math.max(secondsPerPage, 20), 600);
+  setState((s) => ({ ...s, pace: Math.round(s.pace * 0.8 + sample * 0.2) }));
+}
+
+export function setReminder(reminder: State["reminder"]) {
+  setState((s) => ({ ...s, reminder }));
 }
 
 export function restartKhatma() {
-  setState((s) => ({ ...s, khatma: { ...s.khatma, start: dayKey(), read: [] } }));
+  setState((s) => ({ ...s, cursor: 1, wirdDay: null, khatma: { ...s.khatma, start: dayKey(), read: [] } }));
 }
 
 export function exportData(): string {

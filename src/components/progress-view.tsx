@@ -7,7 +7,7 @@ import { GoalEditor } from "@/components/goal-picker";
 import { Rosette } from "@/components/rosette";
 import { Button } from "@/components/ui/button";
 import { addDays, dayKey, fromDayKey, weekStart } from "@/lib/dates";
-import { juzProgress, nextUnread, streak, todayPlan, totals } from "@/lib/progress";
+import { juzProgress, streak, todayPlan, totals } from "@/lib/progress";
 import { juzList, juzOfPage, toArabicNumber, TOTAL_PAGES } from "@/lib/quran";
 import { restartKhatma, useHydrated, useStore, type State } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,6 @@ function ProgressInner({ state }: { state: State }) {
   const t = totals(state);
   const st = streak(state);
   const plan = todayPlan(state);
-  const next = nextUnread(state, 1);
   const started = fromDayKey(state.khatma.start).toLocaleDateString("fr-FR", {
     day: "numeric",
     month: "long",
@@ -40,7 +39,7 @@ function ProgressInner({ state }: { state: State }) {
     <div className="px-5 pb-8">
       <section className="flex flex-col items-center sm:flex-row sm:items-center sm:gap-8" aria-label="Khatma en cours">
         <div className="w-[min(72vw,260px)] shrink-0">
-          <Rosette progress={progress} current={juzOfPage(state.last?.page ?? next)}>
+          <Rosette progress={progress} current={juzOfPage(state.cursor)}>
             <span className="font-serif text-[2rem] leading-none tabular-nums">
               {Math.floor((read / TOTAL_PAGES) * 100)} %
             </span>
@@ -55,12 +54,12 @@ function ProgressInner({ state }: { state: State }) {
             Khatma commencée le {started}
             {t.khatmas > 0 ? `, ${t.khatmas} déjà terminée${t.khatmas > 1 ? "s" : ""}` : ""}.
           </p>
-          {read > 0 && read < TOTAL_PAGES && (
+          {read > 0 && (
             <Link
-              href={`/lire?p=${next}`}
+              href={`/lire?p=${state.cursor}`}
               className="mt-2 inline-block text-[15px] text-lapis underline-offset-4 hover:underline"
             >
-              Première page non lue : {next}
+              Continuer la khatma, page {state.cursor}
             </Link>
           )}
         </div>

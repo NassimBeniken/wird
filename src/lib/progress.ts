@@ -3,13 +3,12 @@ import { juzList, juzPages, TOTAL_PAGES } from "./quran";
 import type { Goal, State } from "./store";
 
 /**
- * Seconds a page stays on screen before it counts as read. By default the
- * wait is short and silent: it only keeps pages flipped past from counting.
- * With the page timer on (a setting), it is longer and shown as a ring.
+ * A page counts as read when the reader turns past it (or scrolls on to the
+ * next page). Pages flipped past faster than this are not counted.
  */
-export function secondsOnPage(pageTimer: boolean): number {
-  return pageTimer ? 15 : 5;
-}
+export const MIN_SECONDS_ON_PAGE = 3;
+/** The last page has nothing to turn to: it counts after this long on screen. */
+export const LAST_PAGE_SECONDS = 20;
 
 export function pagesOn(state: State, day: string): number {
   return state.log[day]?.length ?? 0;
@@ -77,6 +76,33 @@ export function todayPlan(state: State, today = dayKey()): Plan {
     readToday,
     summary: `Khatma en ${goal.days} jours`,
     late,
+  };
+}
+
+export type Wird = {
+  /** First and last page of today's portion. */
+  from: number;
+  to: number;
+  target: number;
+  readToday: number;
+  done: boolean;
+  /** Minutes left at the reader's pace. */
+  minutesLeft: number;
+};
+
+/** Today's portion: `target` pages from where the khatma stood this morning. */
+export function todayWird(state: State, today = dayKey()): Wird {
+  const plan = todayPlan(state, today);
+  const from = state.wirdDay?.day === today ? state.wirdDay.from : state.cursor;
+  const to = Math.min(TOTAL_PAGES, from + Math.max(plan.target, 1) - 1);
+  const left = Math.max(0, plan.target - plan.readToday);
+  return {
+    from,
+    to,
+    target: plan.target,
+    readToday: plan.readToday,
+    done: plan.readToday >= plan.target,
+    minutesLeft: Math.max(1, Math.round((left * state.pace) / 60)),
   };
 }
 

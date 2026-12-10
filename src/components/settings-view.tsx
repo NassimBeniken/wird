@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { PageTitle } from "@/components/app-shell";
 import { DisplaySettings } from "@/components/reader/display-sheet";
 import { Button } from "@/components/ui/button";
-import { exportData, importData, useHydrated } from "@/lib/store";
+import { exportData, importData, useHydrated, useStore } from "@/lib/store";
+import { disableReminder, enableReminder, reminderSupport, testReminder } from "@/lib/reminder";
 
 export function SettingsView() {
   const hydrated = useHydrated();
@@ -14,7 +15,8 @@ export function SettingsView() {
     <main className="mx-auto max-w-2xl">
       <PageTitle title="Réglages" />
       <div className="space-y-10 px-5 pb-10">
-        <section aria-labelledby="display">
+        {hydrated && <ReminderSection />}
+        <section className="border-t border-line pt-6" aria-labelledby="display">
           <h2 id="display" className="mb-4 font-serif text-[1.45rem]">
             Affichage
           </h2>
@@ -31,6 +33,104 @@ export function SettingsView() {
         </section>
       </div>
     </main>
+  );
+}
+
+function ReminderSection() {
+  const reminder = useStore((s) => s.reminder);
+  const [time, setTime] = useState(reminder?.time ?? "20:00");
+  const [busy, setBusy] = useState(false);
+  const support = reminderSupport();
+
+  const run = async (task: () => Promise<void>, done: string) => {
+    setBusy(true);
+    try {
+      await task();
+      toast(done);
+    } catch (e) {
+      toast((e as Error).message || "Ça n’a pas marché. Réessaie.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section id="rappel" className="scroll-mt-6" aria-labelledby="reminder">
+      <h2 id="reminder" className="font-serif text-[1.45rem]">
+        Rappel quotidien
+      </h2>
+      <p className="mt-2 text-[15px] text-muted-foreground">
+        Une notification chaque jour à l’heure choisie, sauf si ton wird est déjà lu.
+      </p>
+      {support === "install" ? (
+        <p className="mt-3 rounded-xl bg-secondary px-4 py-3 text-[15px]">
+          Sur iPhone, les rappels ne marchent qu’avec Wird installée sur l’écran d’accueil : bouton Partager puis « Sur
+          l’écran d’accueil », puis reviens ici depuis l’icône.
+        </p>
+      ) : support === "unsupported" ? (
+        <p className="mt-3 rounded-xl bg-secondary px-4 py-3 text-[15px]">
+          Ce navigateur ne permet pas les notifications.
+        </p>
+      ) : support === "denied" && !reminder ? (
+        <p className="mt-3 rounded-xl bg-secondary px-4 py-3 text-[15px]">
+          Les notifications sont bloquées pour Wird. Autorise-les dans les réglages du téléphone, puis reviens ici.
+        </p>
+      ) : (
+        <div className="mt-4 space-y-3">
+          <label className="flex items-center justify-between gap-4">
+            <span className="text-[15px]">Heure du rappel</span>
+            <input
+              type="time"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              className="h-11 rounded-xl border border-line bg-surface px-3 text-[16px] tabular-nums"
+            />
+          </label>
+          {reminder ? (
+            <>
+              <p className="text-[15px]">
+                Rappel actif à <span className="font-medium tabular-nums">{reminder.time.replace(":", " h ")}</span>.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {time !== reminder.time && (
+                  <Button
+                    disabled={busy}
+                    onClick={() => run(() => enableReminder(time), "Heure du rappel changée")}
+                    className="h-11 rounded-xl"
+                  >
+                    Changer l’heure
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  disabled={busy}
+                  onClick={() => run(testReminder, "Notification d’essai envoyée")}
+                  className="h-11 rounded-xl"
+                >
+                  M’envoyer un essai
+                </Button>
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => run(disableReminder, "Rappel désactivé")}
+                  className="h-11 rounded-xl"
+                >
+                  Désactiver
+                </Button>
+              </div>
+            </>
+          ) : (
+            <Button
+              disabled={busy || !time}
+              onClick={() => run(() => enableReminder(time), "Rappel activé")}
+              className="h-11 w-full rounded-xl text-[15px]"
+            >
+              Activer le rappel
+            </Button>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 

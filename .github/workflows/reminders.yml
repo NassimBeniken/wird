@@ -1,0 +1,23 @@
+# Sends the daily reading reminders: every 15 minutes, the app checks which
+# phones asked for a reminder at this time of day and notifies them.
+# Needs the CRON_SECRET repository secret (same value as on Vercel) and,
+# optionally, the REMINDER_URL repository variable (defaults to production).
+name: Rappels quotidiens
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Envoyer les rappels dus
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          REMINDER_URL: ${{ vars.REMINDER_URL || 'https://mywird.vercel.app/api/reminder/send' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET n'est pas configuré"; exit 0; fi
+          curl --fail-with-body -sS -H "Authorization: Bearer $CRON_SECRET" "$REMINDER_URL"
