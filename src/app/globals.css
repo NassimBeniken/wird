@@ -237,6 +237,11 @@
   }
 }
 
+/* The reader handles pinching itself (lib/pinch.ts, mushaf/zoomable.tsx): no browser zoom there. */
+.reader-root {
+  touch-action: pan-x pan-y;
+}
+
 /* Horizontal pager: right-to-left like a bound mushaf. */
 .pager {
   display: flex;

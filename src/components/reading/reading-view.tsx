@@ -12,7 +12,6 @@ type Props = {
   startPage: number;
   startKey?: string | null;
   layers: Layers;
-  arabicScale: number;
   selectedKey: string | null;
   onSelectVerse: (key: string) => void;
   /** Topmost verse on screen changed. */
@@ -28,7 +27,6 @@ export function ReadingView({
   startPage,
   startKey: requestedKey,
   layers,
-  arabicScale,
   selectedKey,
   onSelectVerse,
   onPosition,
@@ -153,14 +151,7 @@ export function ReadingView({
     <div data-reading className="mx-auto w-full max-w-[44rem] pb-[40vh]">
       {range[0] > 1 && <p className="py-6 text-center text-sm text-muted-foreground">Page {range[0] - 1}…</p>}
       {pages.map((p) => (
-        <ReadingPage
-          key={p}
-          n={p}
-          layers={layers}
-          arabicScale={arabicScale}
-          selectedKey={selectedKey}
-          onSelectVerse={onSelectVerse}
-        />
+        <ReadingPage key={p} n={p} layers={layers} selectedKey={selectedKey} onSelectVerse={onSelectVerse} />
       ))}
       {range[1] >= TOTAL_PAGES && (
         <p className="py-16 text-center font-serif text-lg text-muted-foreground">Fin du Coran. صدق الله العظيم</p>
@@ -172,13 +163,11 @@ export function ReadingView({
 function ReadingPage({
   n,
   layers,
-  arabicScale,
   selectedKey,
   onSelectVerse,
 }: {
   n: number;
   layers: Layers;
-  arabicScale: number;
   selectedKey: string | null;
   onSelectVerse: (key: string) => void;
 }) {
@@ -194,13 +183,7 @@ function ReadingPage({
       {verses.map((v) => (
         <div key={v.k}>
           {v.a === 1 && <SurahOpening verse={v} />}
-          <VerseBlock
-            verse={v}
-            layers={layers}
-            arabicScale={arabicScale}
-            selected={selectedKey === v.k}
-            onSelect={onSelectVerse}
-          />
+          <VerseBlock verse={v} layers={layers} selected={selectedKey === v.k} onSelect={onSelectVerse} />
         </div>
       ))}
       <div className="flex items-center gap-3 px-6 py-3 text-[13px] text-muted-foreground" aria-hidden>

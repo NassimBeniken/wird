@@ -22,7 +22,7 @@ export type State = {
   settings: {
     theme: Theme;
     mode: ReadMode;
-    /** Arabic size multiplier in reading mode. */
+    /** Size of the verse text (all languages) in the text modes, 1 = normal. Named before it covered French too. */
     arabicScale: number;
     layers: { ar: boolean; tr: boolean; fr: boolean };
     spread: SpreadPref;

@@ -28,7 +28,6 @@ export function PageText({
 }) {
   const { page } = usePage(pageNumber);
   const layers = useStore((s) => s.settings.layers);
-  const arabicScale = useStore((s) => s.settings.arabicScale);
   const shown = variant === "side" ? { ar: false, tr: layers.tr, fr: layers.fr || !layers.tr } : layers;
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -46,6 +45,7 @@ export function PageText({
     <div dir="ltr" className="relative h-full min-h-0">
       <div
         ref={scroller}
+        data-pinch-text
         className="h-full overflow-y-auto overscroll-contain px-2"
         onClick={variant === "side" ? (e) => e.stopPropagation() : undefined}
       >
@@ -61,14 +61,7 @@ export function PageText({
               {pageOfVerse(v.k) !== pageNumber && v.k === page.verses[0].k ? (
                 <p className="px-3 pt-1 text-[13px] text-muted-foreground">Suite du verset {v.a}</p>
               ) : null}
-              <VerseBlock
-                verse={v}
-                layers={shown}
-                arabicScale={arabicScale}
-                compact
-                selected={selectedKey === v.k}
-                onSelect={onSelectVerse}
-              />
+              <VerseBlock verse={v} layers={shown} compact selected={selectedKey === v.k} onSelect={onSelectVerse} />
             </div>
           ))}
           {page && scroll.overflows && (

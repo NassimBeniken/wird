@@ -1,5 +1,6 @@
 "use client";
 
+import { TEXT_SCALE } from "@/lib/pinch";
 import { LayerChip, Segmented } from "@/components/segmented";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Slider } from "@/components/ui/slider";
@@ -48,14 +49,17 @@ export function DisplaySettings({ className }: { className?: string }) {
         </div>
       </Field>
 
-      <Field label={`Taille de l’arabe en texte : ${Math.round(settings.arabicScale * 100)} %`}>
+      <Field
+        label={`Taille du texte : ${Math.round(settings.arabicScale * 100)} %`}
+        hint="Tu peux aussi pincer le texte avec deux doigts pour l’agrandir. Sur le mushaf, le pincement zoome sur la page."
+      >
         <Slider
-          min={0.8}
-          max={1.6}
+          min={TEXT_SCALE.min}
+          max={TEXT_SCALE.max}
           step={0.05}
           value={[settings.arabicScale]}
           onValueChange={(v) => updateSettings({ arabicScale: Array.isArray(v) ? v[0] : v })}
-          aria-label="Taille de l’arabe"
+          aria-label="Taille du texte"
           className="py-3"
         />
       </Field>

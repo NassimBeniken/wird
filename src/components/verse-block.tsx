@@ -7,18 +7,20 @@ import { type Verse } from "@/lib/quran";
 
 export type Layers = { ar: boolean; tr: boolean; fr: boolean };
 
-/** The verse-end mark of the KFGQPC font is part of the Arabic text. */
+/**
+ * The verse-end mark of the KFGQPC font is part of the Arabic text.
+ * Every size follows `--ts`, the text size the reader sets (and changes live
+ * while pinching, see lib/pinch.ts).
+ */
 export function VerseBlock({
   verse,
   layers,
-  arabicScale = 1,
   selected,
   onSelect,
   compact,
 }: {
   verse: Verse;
   layers: Layers;
-  arabicScale?: number;
   selected?: boolean;
   onSelect?: (key: string) => void;
   compact?: boolean;
@@ -54,7 +56,7 @@ export function VerseBlock({
           dir="rtl"
           lang="ar"
           className="font-quran text-right text-[var(--ink-verse)]"
-          style={{ fontSize: `${(compact ? 1.45 : 1.75) * arabicScale}rem`, lineHeight: 2.05 }}
+          style={{ fontSize: `calc(${compact ? 1.45 : 1.75}rem * var(--ts, 1))`, lineHeight: 2.05 }}
         >
           {verse.ar}
         </p>
@@ -62,7 +64,8 @@ export function VerseBlock({
       {(layers.tr || layers.fr) && (
         <div className={cn("flex gap-3", showAr && "mt-3")}>
           <span
-            className="mt-[0.2em] w-7 shrink-0 text-right text-[13px] font-medium tabular-nums text-gold"
+            className="mt-[0.2em] min-w-7 shrink-0 text-right font-medium tabular-nums text-gold"
+            style={{ fontSize: "calc(13px * var(--ts, 1))" }}
             aria-label={`Verset ${verse.a}`}
           >
             {verse.a}
@@ -70,14 +73,20 @@ export function VerseBlock({
           <div className="min-w-0 space-y-1.5">
             {layers.tr && (
               <p
-                className={cn("text-muted-foreground italic", compact ? "text-[15px]" : "text-[16.5px]")}
+                className="text-muted-foreground italic"
+                style={{ fontSize: `calc(${compact ? 15 : 16.5}px * var(--ts, 1))` }}
                 lang="ar-Latn"
               >
                 {reading}
               </p>
             )}
             {layers.fr && (
-              <p className={cn("font-serif leading-[1.65]", compact ? "text-[16px]" : "text-[18px]")}>{verse.fr}</p>
+              <p
+                className="font-serif leading-[1.65]"
+                style={{ fontSize: `calc(${compact ? 16 : 18}px * var(--ts, 1))` }}
+              >
+                {verse.fr}
+              </p>
             )}
           </div>
         </div>
