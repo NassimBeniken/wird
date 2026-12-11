@@ -51,10 +51,18 @@ src/components/reading/       mode lecture verset par verset
 
 Le texte arabe ne doit jamais être modifié : `npm test` vérifie son empreinte SHA-256 et la présence des 6236 versets.
 
+## Rappels quotidiens (facultatif)
+
+L'app marche sans. Pour les activer sur ta copie, déployée sur Vercel (gratuit pour une centaine de téléphones) :
+
+1. Clés de notification : `npx web-push generate-vapid-keys`, puis les variables `NEXT_PUBLIC_VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY`.
+2. Une variable `CRON_SECRET` avec une longue valeur aléatoire.
+3. Un stockage Vercel Blob **privé** relié au projet.
+
+Chaque téléphone a son propre réveil (`src/workflows/daily-reminder.ts`, avec Vercel Workflow) : il dort jusqu'à l'heure choisie, envoie la notification, puis programme celui du lendemain. Une vérification par jour (`vercel.json`) relance les réveils perdus. Pour essayer les rappels en local, il faut Node 22.13 ou plus récent. Sur iPhone, les notifications n'arrivent que si l'app est ajoutée à l'écran d'accueil.
+
 ## À venir
 
-- Rappel quotidien par notification (web push : sur iPhone, seulement une fois l'app ajoutée à l'écran d'accueil).
-- Récitation audio, avec le mot en cours surligné.
 - Khatma collective : chacun prend des juz et le groupe termine ensemble.
 
 ## Sources et licences
