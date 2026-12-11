@@ -157,7 +157,8 @@
 .mushaf-text {
   /* Fit 15 lines in height, and 17.5em of text in width (most lines; longer
      lines are shrunk individually, see mushaf-page.tsx). */
-  --fs: min(calc(100cqw / 17.5), calc(100cqh / 15 / 1.72));
+  --fs0: min(calc(100cqw / 17.5), calc(100cqh / 15 / 1.72));
+  --fs: var(--fs0);
   font-size: var(--fs);
   line-height: 1.72;
   height: calc(var(--fs) * 1.72 * 15);
@@ -189,6 +190,47 @@
 }
 .mushaf-word[data-end][data-selected] {
   color: var(--gold);
+}
+
+/* Enlarged mushaf (pinch, or the size in Affichage; see lib/pinch.ts): the
+   words of the page flow and wrap like text, and the page scrolls. */
+[data-mushaf-flow] .mushaf-scroll {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-mushaf-flow] .mushaf-text {
+  --fs: calc(var(--fs0) * var(--ms, 1));
+  height: auto !important;
+  margin-block: auto;
+  padding-block: 0.3em;
+  line-height: 1.95;
+  text-align: justify;
+}
+[data-mushaf-flow] .mushaf-line[data-text] {
+  display: inline;
+  /* Beats the per-line shrink of the page layout. */
+  font-size: inherit !important;
+  white-space: normal;
+}
+[data-mushaf-flow] .mushaf-line:not([data-text]) {
+  /* The basmala wraps if it has to. */
+  height: auto;
+  min-height: calc(var(--fs) * 1.72);
+  white-space: normal;
+  text-align: center;
+  margin-block: 0.25em;
+}
+[data-mushaf-flow] .mushaf-line[data-surah] {
+  /* The surah frame grows less, so it stays on one line. */
+  --fs: calc(var(--fs0) * min(var(--ms, 1), 1.5));
+  font-size: var(--fs);
+  height: calc(var(--fs) * 1.72);
+}
+[data-mushaf-flow] .mushaf-line:empty {
+  display: none;
 }
 
 /* Surah band: a framed cartouche, like the headers of a printed mushaf. */
@@ -237,7 +279,7 @@
   }
 }
 
-/* The reader handles pinching itself (lib/pinch.ts, mushaf/zoomable.tsx): no browser zoom there. */
+/* The reader handles pinching itself (lib/pinch.ts): no browser zoom there. */
 .reader-root {
   touch-action: pan-x pan-y;
 }

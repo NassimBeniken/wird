@@ -3,7 +3,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { MushafPage } from "./mushaf-page";
 import { PageText } from "./page-text";
-import { Zoomable } from "./zoomable";
 import { usePage, type Segments } from "@/lib/hooks";
 import { prefetchPages, TOTAL_PAGES } from "@/lib/quran";
 import type { SpreadKind } from "@/lib/store";
@@ -141,7 +140,6 @@ export const MushafPager = forwardRef<PagerHandle, Props>(function MushafPager(
               text={text}
               translation={!text && spread && spreadKind === "traduction"}
               onNextPage={(p) => scrollToSlot(layout.slotOf(p), true)}
-              current={current}
               hinge={hinge}
               selectedKey={selectedKey}
               onSelectVerse={onSelectVerse}
@@ -158,7 +156,6 @@ function Slot({
   text,
   translation,
   onNextPage,
-  current,
   hinge,
   selectedKey,
   onSelectVerse,
@@ -167,8 +164,6 @@ function Slot({
   text: boolean;
   translation: boolean;
   onNextPage: (page: number) => void;
-  /** Slot on screen: zoom goes back to the whole page when it changes. */
-  current: number;
   hinge: number;
   selectedKey: string | null;
   onSelectVerse: (key: string) => void;
@@ -196,9 +191,7 @@ function Slot({
   if (translation) {
     return (
       <div className="grid h-full grid-cols-2" style={{ columnGap: hinge }}>
-        <Zoomable resetKey={current}>
-          <LoadedPage n={pages[0]} selectedKey={selectedKey} onSelectVerse={onSelectVerse} />
-        </Zoomable>
+        <LoadedPage n={pages[0]} selectedKey={selectedKey} onSelectVerse={onSelectVerse} />
         <div dir="ltr" className="h-full min-h-0 border-r border-line/70">
           <PageText
             pageNumber={pages[0]}
@@ -213,26 +206,22 @@ function Slot({
   }
   if (pages.length === 2) {
     return (
-      <Zoomable resetKey={current}>
-        <div className="relative grid h-full grid-cols-2" style={{ columnGap: hinge }}>
-          <LoadedPage n={pages[0]} selectedKey={selectedKey} onSelectVerse={onSelectVerse} />
-          <LoadedPage n={pages[1]} selectedKey={selectedKey} onSelectVerse={onSelectVerse} />
-          {hinge === 0 && (
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-y-4 left-1/2 w-8 -translate-x-1/2 bg-[linear-gradient(90deg,transparent,color-mix(in_oklab,var(--foreground)_7%,transparent),transparent)]"
-            />
-          )}
-        </div>
-      </Zoomable>
+      <div className="relative grid h-full grid-cols-2" style={{ columnGap: hinge }}>
+        <LoadedPage n={pages[0]} selectedKey={selectedKey} onSelectVerse={onSelectVerse} />
+        <LoadedPage n={pages[1]} selectedKey={selectedKey} onSelectVerse={onSelectVerse} />
+        {hinge === 0 && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-4 left-1/2 w-8 -translate-x-1/2 bg-[linear-gradient(90deg,transparent,color-mix(in_oklab,var(--foreground)_7%,transparent),transparent)]"
+          />
+        )}
+      </div>
     );
   }
   return (
-    <Zoomable resetKey={current}>
-      <div className="mx-auto h-full max-w-[min(100%,calc(100dvh*0.72))]">
-        <LoadedPage n={pages[0]} selectedKey={selectedKey} onSelectVerse={onSelectVerse} />
-      </div>
-    </Zoomable>
+    <div className="mx-auto h-full max-w-[min(100%,calc(100dvh*0.72))]">
+      <LoadedPage n={pages[0]} selectedKey={selectedKey} onSelectVerse={onSelectVerse} />
+    </div>
   );
 }
 

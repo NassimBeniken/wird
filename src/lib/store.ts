@@ -24,6 +24,8 @@ export type State = {
     mode: ReadMode;
     /** Size of the verse text (all languages) in the text modes, 1 = normal. Named before it covered French too. */
     arabicScale: number;
+    /** Size of the mushaf: 1 is the printed page; above, its lines wrap to fit the screen. */
+    mushafScale: number;
     layers: { ar: boolean; tr: boolean; fr: boolean };
     spread: SpreadPref;
     spreadKind: SpreadKind;
@@ -63,6 +65,7 @@ export const defaultState = (): State => ({
     theme: "auto",
     mode: "mushaf",
     arabicScale: 1,
+    mushafScale: 1,
     layers: { ar: true, tr: false, fr: true },
     spread: "auto",
     spreadKind: "pages",

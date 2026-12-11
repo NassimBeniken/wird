@@ -47,7 +47,7 @@ src/components/reading/       mode lecture verset par verset
 - **Autre traduction** : changer `TR_FR` dans `scripts/build-data.mjs` (identifiants : `https://api.quran.com/api/v4/resources/translations`), puis `npm run data`.
 - **Couleurs** : les trois thèmes (vélin, sépia, nuit) sont des variables CSS en haut de `src/app/globals.css`.
 - **Phonétique** : les règles sont dans `src/lib/phonetic.ts`, avec des exemples attendus dans `src/lib/phonetic.test.ts`.
-- **Pincement à deux doigts** : sur le texte, il change sa taille (`src/lib/pinch.ts`) ; sur le mushaf, il zoome sur la page (`src/components/mushaf/zoomable.tsx`).
+- **Pincement à deux doigts** (`src/lib/pinch.ts`) : il change la taille du texte, ou celle du mushaf ; agrandi, le mushaf quitte sa mise en page de 15 lignes et ses mots se recoupent comme du texte (CSS `[data-mushaf-flow]`).
 - **Seuil de lecture, jours de grâce** : `src/lib/progress.ts`.
 
 Le texte arabe ne doit jamais être modifié : `npm test` vérifie son empreinte SHA-256 et la présence des 6236 versets.

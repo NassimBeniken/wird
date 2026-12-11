@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
-import { useTextPinch } from "@/lib/pinch";
+import { MUSHAF_FLOW_FROM, usePinchSize } from "@/lib/pinch";
 import { BookOpenText, ChevronLeft, FileText, Headphones, Rows3, Type } from "lucide-react";
 import { KhatmaDialog } from "@/components/khatma-dialog";
 import { MushafPager, type PagerHandle } from "@/components/mushaf/mushaf-pager";
@@ -42,10 +42,15 @@ function ReaderInner() {
   const params = useSearchParams();
   const [start] = useState(() => initialPosition(params));
   const settings = useStore((s) => s.settings);
-  // Pinching text changes its size (lib/pinch.ts); the mushaf page zooms instead (ZoomablePage).
+  // Pinching changes the size of the text or of the mushaf, and its lines wrap again (lib/pinch.ts).
   const root = useRef<HTMLDivElement>(null);
-  useTextPinch(root, settings.arabicScale, (textScale) => updateSettings({ arabicScale: textScale }));
-  const textSize = { "--ts": settings.arabicScale } as CSSProperties;
+  usePinchSize(root, { ts: settings.arabicScale, ms: settings.mushafScale }, (kind, value) =>
+    updateSettings(kind === "ts" ? { arabicScale: value } : { mushafScale: value }),
+  );
+  const sizes = {
+    style: { "--ts": settings.arabicScale, "--ms": settings.mushafScale } as CSSProperties,
+    "data-mushaf-flow": settings.mushafScale >= MUSHAF_FLOW_FROM ? "" : undefined,
+  };
   const urlMode = params.get("m");
   const [mode, setMode] = useState<ReadMode>(
     urlMode === "lecture" || urlMode === "mushaf" || urlMode === "pages" ? urlMode : settings.mode,
@@ -223,7 +228,7 @@ function ReaderInner() {
     // iPhone Duo layout: content on the left, every control in a strip on the right,
     // tools at the top and today's count at the bottom, within thumb reach.
     return (
-      <div ref={root} style={textSize} className="reader-root fixed inset-0 flex bg-background">
+      <div ref={root} {...sizes} className="reader-root fixed inset-0 flex bg-background">
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="safe-top shrink-0 px-5">
             <div className="flex h-11 items-baseline gap-3 pt-3">
@@ -235,7 +240,7 @@ function ReaderInner() {
           </header>
           {mode === "lecture" ? (
             <>
-              <div ref={readingScroller} data-pinch-text className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <div ref={readingScroller} data-pinch="ts" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 <ReadingView
                   scroller={readingScroller}
                   startPage={position.page}
@@ -301,9 +306,9 @@ function ReaderInner() {
   if (mode === "lecture") {
     return (
       // Same as the tab pages: an inner scroller, never the window (see AppShell).
-      <div ref={root} style={textSize} className="reader-root fixed inset-0 flex flex-col bg-background">
+      <div ref={root} {...sizes} className="reader-root fixed inset-0 flex flex-col bg-background">
         {topBar}
-        <div ref={readingScroller} data-pinch-text className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div ref={readingScroller} data-pinch="ts" className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <ReadingView
             scroller={readingScroller}
             startPage={position.page}
@@ -321,7 +326,7 @@ function ReaderInner() {
   }
 
   return (
-    <div ref={root} style={textSize} className="reader-root fixed inset-0 flex flex-col overflow-hidden bg-background">
+    <div ref={root} {...sizes} className="reader-root fixed inset-0 flex flex-col overflow-hidden bg-background">
       {topBar}
       <div
         className={cn(

@@ -45,7 +45,7 @@ export function PageText({
     <div dir="ltr" className="relative h-full min-h-0">
       <div
         ref={scroller}
-        data-pinch-text
+        data-pinch="ts"
         className="h-full overflow-y-auto overscroll-contain px-2"
         onClick={variant === "side" ? (e) => e.stopPropagation() : undefined}
       >

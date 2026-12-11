@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useEffect, useState, type MouseEvent } from "react";
+import { Fragment, memo, useEffect, useState, type MouseEvent } from "react";
 import { cn } from "@/lib/utils";
 import { meta, surah, toArabicNumber, type Line, type Page } from "@/lib/quran";
 
@@ -76,7 +76,7 @@ function LineView({
   if (line.t === "surah") {
     const s = surah(line.s);
     return (
-      <div className="mushaf-line items-center justify-center px-[0.4em]">
+      <div className="mushaf-line items-center justify-center px-[0.4em]" data-surah>
         <div className="surah-band h-[78%] w-full text-[0.92em]" aria-label={`Sourate ${s.tr}`}>
           <span className="font-quran leading-none">سُورَةُ {s.ar}</span>
         </div>
@@ -96,19 +96,22 @@ function LineView({
   return (
     <div
       className="mushaf-line"
+      data-text
       data-center={center || undefined}
       style={shrink < 1 ? { fontSize: `calc(var(--fs) * ${shrink.toFixed(4)})` } : undefined}
     >
+      {/* The spaces don't count in the 15-line layout (flex) but let the lines wrap when enlarged. */}
       {line.w.map(([text, key, end], i) => (
-        <span
-          key={i}
-          className="mushaf-word"
-          data-k={key}
-          data-end={end ? "" : undefined}
-          data-selected={selectedKey === key ? "" : undefined}
-        >
-          {text}
-        </span>
+        <Fragment key={i}>
+          <span
+            className="mushaf-word"
+            data-k={key}
+            data-end={end ? "" : undefined}
+            data-selected={selectedKey === key ? "" : undefined}
+          >
+            {text}
+          </span>{" "}
+        </Fragment>
       ))}
     </div>
   );
@@ -130,6 +133,7 @@ export const MushafPage = memo(function MushafPage({ pageNumber, page, selectedK
     <article
       className={cn("flex h-full w-full flex-col px-[3.5%] pt-2 pb-1 select-none", className)}
       aria-label={`Page ${pageNumber}`}
+      data-pinch="ms"
     >
       <header
         className="font-arabic flex shrink-0 items-baseline justify-between text-[13px] text-muted-foreground"
@@ -139,7 +143,7 @@ export const MushafPage = memo(function MushafPage({ pageNumber, page, selectedK
         <span>{page ? `الجزء ${toArabicNumber(page.j)}` : ""}</span>
       </header>
       <div className="mushaf-page min-h-0 flex-1">
-        <div className="flex h-full items-center justify-center">
+        <div className="mushaf-scroll flex h-full items-center justify-center" data-pinch-scroller>
           {page ? (
             <div
               className={cn(

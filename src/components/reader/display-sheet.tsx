@@ -1,6 +1,6 @@
 "use client";
 
-import { TEXT_SCALE } from "@/lib/pinch";
+import { MUSHAF_FLOW_FROM, MUSHAF_SCALE, TEXT_SCALE } from "@/lib/pinch";
 import { LayerChip, Segmented } from "@/components/segmented";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Slider } from "@/components/ui/slider";
@@ -51,7 +51,7 @@ export function DisplaySettings({ className }: { className?: string }) {
 
       <Field
         label={`Taille du texte : ${Math.round(settings.arabicScale * 100)} %`}
-        hint="Tu peux aussi pincer le texte avec deux doigts pour l’agrandir. Sur le mushaf, le pincement zoome sur la page."
+        hint="Pour les pages en texte et la lecture continue. Tu peux aussi pincer le texte avec deux doigts."
       >
         <Slider
           min={TEXT_SCALE.min}
@@ -60,6 +60,28 @@ export function DisplaySettings({ className }: { className?: string }) {
           value={[settings.arabicScale]}
           onValueChange={(v) => updateSettings({ arabicScale: Array.isArray(v) ? v[0] : v })}
           aria-label="Taille du texte"
+          className="py-3"
+        />
+      </Field>
+
+      <Field
+        label={
+          settings.mushafScale < MUSHAF_FLOW_FROM
+            ? "Taille du mushaf : page d’origine"
+            : `Taille du mushaf : ${Math.round(settings.mushafScale * 100)} %`
+        }
+        hint="Agrandi, le mushaf garde son écriture mais ses lignes se recoupent pour tenir dans l’écran. Pince la page avec deux doigts pour l’agrandir, dans l’autre sens pour retrouver la page d’origine."
+      >
+        <Slider
+          min={MUSHAF_SCALE.min}
+          max={MUSHAF_SCALE.max}
+          step={0.05}
+          value={[settings.mushafScale]}
+          onValueChange={(v) => {
+            const value = Array.isArray(v) ? v[0] : v;
+            updateSettings({ mushafScale: value < MUSHAF_FLOW_FROM ? 1 : value });
+          }}
+          aria-label="Taille du mushaf"
           className="py-3"
         />
       </Field>
