@@ -16,11 +16,16 @@ export type Reminder = {
   /** Local day (YYYY-MM-DD) the wird was already done: no reminder that day. */
   doneDay?: string;
   lastSent?: string;
+  /** The wake-up in charge of the next reminder (src/workflows/daily-reminder.ts). Any other one gives up. */
+  plan?: { id: string; at: string };
 };
 
 const PREFIX = "reminders/";
 
-function pathFor(endpoint: string) {
+/** A wake-up this late is considered lost. */
+const LATE_MS = 10 * 60_000;
+
+export function pathFor(endpoint: string) {
   return `${PREFIX}${createHash("sha256").update(endpoint).digest("hex").slice(0, 32)}.json`;
 }
 
@@ -61,7 +66,7 @@ export async function readReminder(endpoint: string): Promise<Reminder | null> {
   return readPath(pathFor(endpoint));
 }
 
-async function readPath(pathname: string): Promise<Reminder | null> {
+export async function readPath(pathname: string): Promise<Reminder | null> {
   const res = await get(pathname, { access: "private", useCache: false });
   if (!res || res.statusCode !== 200) return null;
   return JSON.parse(await new Response(res.stream).text()) as Reminder;
@@ -93,6 +98,27 @@ export function localNow(tz: string, now = new Date()): { day: string; time: str
 export function isDue(r: Reminder, now = new Date()): boolean {
   const { day, time } = localNow(r.tz, now);
   return time >= r.time && r.lastSent !== day && r.doneDay !== day;
+}
+
+/** Next moment, strictly after now, when the phone's clock shows the chosen time. */
+export function nextOccurrence(time: string, tz: string, now = new Date()): Date {
+  const wallClock = (at: number) => {
+    const local = localNow(tz, new Date(at));
+    return Date.parse(`${local.day}T${local.time}:00Z`);
+  };
+  const today = Date.parse(`${localNow(tz, now).day}T${time}:00Z`);
+  for (let days = 0; ; days++) {
+    const target = today + days * 86_400_000;
+    // Second pass: the offset may differ between the guess and the real moment (clock change).
+    let at = target;
+    for (let i = 0; i < 2; i++) at = target - (wallClock(at) - at);
+    if (at > now.getTime()) return new Date(at);
+  }
+}
+
+/** No wake-up planned, or one that should have rung a while ago. */
+export function isPlanLost(r: Reminder, now = new Date()): boolean {
+  return !r.plan || Date.parse(r.plan.at) < now.getTime() - LATE_MS;
 }
 
 function configure() {
@@ -130,27 +156,20 @@ export async function sendReminder(r: Reminder, test = false): Promise<boolean> 
   }
 }
 
-/** Sends every reminder that is due. Called every 15 minutes by the scheduled workflow. */
-export async function sendDueReminders(now = new Date()) {
+/** Sends today's reminder unless it was already sent or the wird is done. */
+export async function sendIfDue(r: Reminder, now = new Date()): Promise<boolean> {
+  if (!isDue(r, now) || !(await sendReminder(r))) return false;
+  await saveReminder({ ...r, lastSent: localNow(r.tz, now).day });
+  return true;
+}
+
+export async function listReminderPaths(): Promise<string[]> {
+  const paths: string[] = [];
   let cursor: string | undefined;
-  let sent = 0;
-  let checked = 0;
   do {
     const page = await list({ prefix: PREFIX, cursor, limit: 1000 });
+    paths.push(...page.blobs.map((b) => b.pathname));
     cursor = page.hasMore ? page.cursor : undefined;
-    for (const b of page.blobs) {
-      checked++;
-      const r = await readPath(b.pathname).catch(() => null);
-      if (!r || !isDue(r, now)) continue;
-      try {
-        if (await sendReminder(r)) {
-          await saveReminder({ ...r, lastSent: localNow(r.tz, now).day });
-          sent++;
-        }
-      } catch {
-        // One failing phone must not stop the others.
-      }
-    }
   } while (cursor);
-  return { checked, sent };
+  return paths;
 }

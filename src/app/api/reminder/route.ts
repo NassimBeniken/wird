@@ -1,11 +1,5 @@
-import {
-  deleteReminder,
-  isValidSubscription,
-  isValidTime,
-  isValidZone,
-  readReminder,
-  saveReminder,
-} from "@/lib/server/reminders";
+import { deleteReminder, isValidSubscription, isValidTime, isValidZone, readReminder } from "@/lib/server/reminders";
+import { planReminder } from "@/lib/server/plan-reminder";
 
 /** Turns the daily reminder on (or changes its time) for this phone. */
 export async function POST(request: Request) {
@@ -14,12 +8,13 @@ export async function POST(request: Request) {
     return Response.json({ error: "Demande incomplète." }, { status: 400 });
   }
   const previous = await readReminder(body.subscription.endpoint).catch(() => null);
-  await saveReminder({
+  await planReminder({
     subscription: body.subscription,
     time: body.time,
     tz: body.tz,
     doneDay: previous?.doneDay,
-    lastSent: previous?.lastSent,
+    // A new time gets its own reminder, even if today's was already sent.
+    lastSent: previous?.time === body.time ? previous?.lastSent : undefined,
   });
   return Response.json({ ok: true });
 }
